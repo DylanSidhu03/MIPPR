@@ -23,9 +23,11 @@ The website people use: print a background, upload photos, get results, review t
 | `src/color/` | 4 Colour | `color/` |
 | `src/morphology/` | 5 Morphology (rules, and the ONNX model) | `morphology/` |
 | `src/review/` | 6 Review screen | `review/` |
-| `src/storage/` | 9 Supabase client | `database/` |
+| `src/storage/` | 9 Supabase client (planned); `session.js` saves and resumes a review in this browser (IndexedDB) | `database/` |
 | `src/export/` | 8 CSV and summary | `export.py` |
 | `src/app.js`, `index.html` | 8 Screens and flow | `cli.py` |
+| `help.html`, `src/footer.js`, `src/version.js` | 8 Help page and footer (version, licences, citing) | |
+| `examples/` | 8 The photos behind "Try an example" (`scripts/make_examples.py`) | `capture/synthetic.py` |
 
 ## What's built
 

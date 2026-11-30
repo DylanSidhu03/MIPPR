@@ -45,3 +45,10 @@ cd pipeline && ../.venv/bin/python -m pytest tests
 ```
 
 See [pipeline/README.md](pipeline/README.md) for printing a background and measuring a photo.
+
+The app is live at https://mippr.dgsidhu.workers.dev (its [help page](web/help.html) explains how it works).
+
+## Licences
+
+- Code: [MIT](LICENSE).
+- Photos and labels contributed to the project: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (decided November 18, 2026). Consent terms for contributors are still to be agreed (docs/PIPELINE.md, part 9).

@@ -2,7 +2,7 @@
 //
 //   node scripts/build_site.mjs        # Cloudflare Pages: build command; output directory: dist
 //
-// dist/ holds the app (web/index.html, style.css, src/), OpenCV.js (fetched and sha256-checked by
+// dist/ holds the app (web/index.html, help.html, style.css, src/, the example photos in examples/), OpenCV.js (fetched and sha256-checked by
 // web/scripts/fetch_opencv.mjs, served with the site as decided), the printable backgrounds, and
 // Cloudflare's _headers (security and caching). Nothing is processed on a server: the site is static.
 import { execFileSync } from "node:child_process";
@@ -20,10 +20,13 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 // The page: the backgrounds move from ../backgrounds/ (repo layout) to backgrounds/ (site root).
-const html = readFileSync(join(web, "index.html"), "utf8").replaceAll('href="../backgrounds/', 'href="backgrounds/');
-writeFileSync(join(dist, "index.html"), html);
+for (const page of ["index.html", "help.html"]) {
+  const html = readFileSync(join(web, page), "utf8").replaceAll('href="../backgrounds/', 'href="backgrounds/');
+  writeFileSync(join(dist, page), html);
+}
 copyFileSync(join(web, "style.css"), join(dist, "style.css"));
 cpSync(join(web, "src"), join(dist, "src"), { recursive: true });
+cpSync(join(web, "examples"), join(dist, "examples"), { recursive: true }); // "Try an example" photos
 mkdirSync(join(dist, "vendor"));
 copyFileSync(join(web, OPENCV.vendorPath), join(dist, OPENCV.vendorPath));
 mkdirSync(join(dist, "backgrounds"));
@@ -56,8 +59,14 @@ writeFileSync(join(dist, "_headers"), `/*
 /src/*
   Cache-Control: no-cache
 
+/help.html
+  Cache-Control: no-cache
+
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
+
+/examples/*
+  Cache-Control: public, max-age=86400
 
 /backgrounds/*
   Cache-Control: public, max-age=86400

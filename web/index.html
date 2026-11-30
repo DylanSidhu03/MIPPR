@@ -10,9 +10,14 @@
   <header>
     <h1>MIPPR</h1>
     <p>Measure and classify hand-picked microplastics (larger than 500 µm) from photos on a printed MIPPR sheet.
-      Everything runs in your browser; photos are not uploaded anywhere.</p>
+      Everything runs in your browser; photos are not uploaded anywhere. <a href="help.html">How it works</a></p>
   </header>
   <main id="app">
+    <div id="resume" class="banner" hidden>
+      <p id="resume-text"></p>
+      <div class="buttons"><button id="resume-yes" class="primary">Resume</button><button id="resume-no">Discard it</button></div>
+    </div>
+
     <section id="backgrounds">
       <h2>1. Print a background</h2>
       <p>Print at <strong>actual size (100%)</strong>, not "fit to page", on matte paper. If your printer scaled the sheet anyway, the
@@ -55,7 +60,12 @@
           <label>Printed 100 mm line measures (mm) <input name="lineMm" type="number" step="0.1" placeholder="100"></label>
         </div>
         <label class="files">Photos <input name="files" type="file" accept="image/*" multiple required></label>
-        <button type="submit" id="run" disabled>Loading image tools…</button>
+        <div class="buttons">
+          <button type="submit" id="run" disabled>Loading image tools…</button>
+          <button type="button" id="example" disabled>Try an example</button>
+        </div>
+        <p class="hint">No sheet printed yet? <strong>Try an example</strong> measures two built-in photos of the white and black grids
+          (synthetic photos with made-up particles), so you can see every step.</p>
       </form>
       <ol id="status" aria-live="polite"></ol>
     </section>
@@ -69,6 +79,7 @@
         <label>Your name <input id="reviewer" autocomplete="name"></label>
         <label>Role <select id="role"><option value="expert">expert</option><option value="community">community</option></select></label>
       </div>
+      <p id="saved" class="hint" aria-live="polite"></p>
       <nav id="photo-tabs"></nav>
       <div id="review-area"></div>
     </section>
@@ -87,9 +98,20 @@
         <button data-download="overlays.zip">Overlay images (zip)</button>
         <button data-download="summary.html">Summary (HTML)</button>
       </div>
+      <p class="hint">Finished? <button id="start-over">Start over</button> clears these results from this browser.</p>
     </section>
   </main>
-  <footer><p>Visual classification only: whether a particle is plastic, and its polymer type, are not tested.</p></footer>
+  <footer>
+    <p>Visual classification only: whether a particle is plastic, and its polymer type, are not tested.</p>
+    <p>MIPPR v<span data-app-version>0.1.0</span> · <a href="help.html">How it works</a> ·
+      <a href="help.html#cite">How to cite</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">Report a problem</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR" rel="noopener">Source code</a></p>
+    <p>Code: <a href="https://opensource.org/license/mit" rel="noopener">MIT licence</a>. Contributed photos and labels:
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
+      Moore Institute for Plastic Pollution Research and the University of San Francisco.</p>
+  </footer>
+  <script type="module" src="src/footer.js"></script>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>

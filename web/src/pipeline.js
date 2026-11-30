@@ -8,7 +8,9 @@ import { buildRows } from "./export/csv.js";
 import { cropParticle } from "./crops.js";
 import { balance, makeMeasureContext, measureWith } from "./review/context.js";
 
-export const APP_VERSION = "0.1.0"; // pipeline/mippr/__init__.py __version__
+import { APP_VERSION } from "./version.js";
+
+export { APP_VERSION }; // pipeline/mippr/__init__.py __version__
 
 /** "name-1a2b3c4d": the file name plus the first 8 hex digits of its SHA-1, as the Python pipeline does. */
 export async function imageIdFor(fileName, bytes) {

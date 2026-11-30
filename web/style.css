@@ -59,3 +59,20 @@ kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4p
 .particles tr.selected { outline: 2px solid var(--accent); }
 .particles tr.rejected td { text-decoration: line-through; color: var(--muted); }
 .error { color: var(--rejected); }
+a { color: var(--accent); }
+footer { border-top: 1px solid var(--line); margin-top: 24px; padding-bottom: 24px; font-size: 0.85rem; }
+footer p { margin: 6px 0; }
+.banner { border: 1px solid var(--accent); border-radius: 8px; background: var(--panel); padding: 8px 12px; margin: 12px 0; }
+.banner p { margin: 0 0 8px; }
+.buttons { align-items: center; }
+form .buttons { margin-bottom: 4px; }
+#saved.warn { color: var(--flagged); }
+/* help.html */
+.doc { max-width: 820px; }
+.doc h2 { margin-top: 28px; }
+.doc h3 { font-size: 1rem; margin: 18px 0 4px; }
+.doc table { margin: 8px 0 12px; font-size: 0.9rem; }
+.doc code { font-size: 0.9em; }
+.toc { columns: 2; padding-left: 20px; }
+@media (max-width: 600px) { .toc { columns: 1; } }
+blockquote { margin: 8px 0; padding: 4px 12px; border-left: 3px solid var(--line); color: var(--muted); }

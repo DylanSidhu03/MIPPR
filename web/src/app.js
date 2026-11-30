@@ -8,6 +8,10 @@ import { NOTE, particlesCsv, summaryCsv } from "./export/csv.js";
 import { summaryHtml } from "./export/report.js";
 import { zip } from "./export/zip.js";
 import { drawOverlay } from "./review/screen.js";
+import * as session from "./storage/session.js";
+
+/** The demo photos behind "Try an example" (web/examples/, made by web/scripts/make_examples.py). */
+export const EXAMPLES = ["examples/example_white_grid.jpg", "examples/example_black_grid.jpg"];
 
 export { particlesCsv, summaryCsv };
 
@@ -148,8 +152,8 @@ function li(text, cls = "") {
 
 async function main() {
   const $ = (s) => document.querySelector(s);
-  const form = $("#measure-form"), run = $("#run"), status = $("#status");
-  const state = { photos: [], active: null, screen: null };
+  const form = $("#measure-form"), run = $("#run"), example = $("#example"), status = $("#status");
+  const state = { photos: [], active: null, screen: null, saving: true, sessionOpen: false };
   const params = new URLSearchParams(location.search);
   const remember = (id) => {
     const el = $(id);
@@ -163,13 +167,46 @@ async function main() {
   remember("#reviewer");
   remember("#role");
 
+  // Saving in this browser. A failure (private window, storage full or blocked) is shown once and saving stops.
+  const saved = $("#saved");
+  const savedNote = () => {
+    saved.textContent = `Saved in this browser at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. ` +
+      "Refreshing or closing the page keeps your work; download the results to keep them for good.";
+    saved.className = "hint";
+  };
+  const saveFailed = (e) => {
+    state.saving = false;
+    saved.textContent = `This session can't be saved in this browser (${e?.message || "storage unavailable"}): ` +
+      "download your results before closing the page.";
+    saved.className = "warn";
+  };
+  let editsTimer = null;
+  const saveEditsSoon = () => {
+    if (!state.saving) return;
+    clearTimeout(editsTimer);
+    editsTimer = setTimeout(() => session.saveEdits(state.photos).then(savedNote, saveFailed), 300);
+  };
+  const savePhoto = async (photo) => {
+    if (!state.saving) return;
+    try {
+      // The first photo of a new session replaces whatever was saved before (the offer to resume is withdrawn).
+      if (!state.sessionOpen) await session.clear();
+      state.sessionOpen = true;
+      $("#resume").hidden = true;
+      await session.savePhoto(photo);
+      savedNote();
+    } catch (e) {
+      saveFailed(e);
+    }
+  };
+
   let processor;
   try {
     // OpenCV.js is served with the site (web/vendor/); ?worker=off processes on the page.
     processor = params.get("worker") === "off"
       ? { onPage: true, process: async (file, options) => processPhoto(await loadOpenCV(), await readImage(file), file, options) }
       : await startProcessor();
-    run.disabled = false;
+    run.disabled = example.disabled = false;
     run.textContent = "Measure";
   } catch (e) {
     run.textContent = "Image tools failed to load";
@@ -184,39 +221,12 @@ async function main() {
     import("./review/screen.js").then(({ ReviewScreen }) => {
       state.screen = new ReviewScreen($("#review-area"), photo, {
         getReviewer: () => ({ reviewer: $("#reviewer").value.trim(), role: $("#role").value }),
-        onChange: () => {},
+        onChange: saveEditsSoon,
       });
     });
   };
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = new FormData(form);
-    const files = [...form.elements.files.files];
-    const metadata = Object.fromEntries(["date", "operator", "lab", "setup", "site"].map((k) => [k, f.get(k) || ""]));
-    const lineMm = f.get("lineMm") ? Number(f.get("lineMm")) : null;
-    run.disabled = true;
-    status.replaceChildren();
-    let photo = Number(f.get("photo") || 1);
-    for (const file of files) {
-      const item = status.appendChild(li(`${file.name}: measuring…`));
-      await nextFrame();
-      try {
-        const res = await processor.process(file, { sampleId: f.get("sampleId"), photo, metadata, lineMm });
-        // The outline tools need the photo's measuring context: kept from an on-page run, else built on demand.
-        state.photos.push({ name: file.name, ...res, rows: res.rows.slice(), decisions: [],
-          makeContext: () => contextFor(file, lineMm) });
-        const warn = res.problems.map((p) => p.message).join(" ");
-        item.textContent = `${file.name}: ${res.rows.length} particles, ${res.rows.filter((r) => r.review_reason).length} flagged for checking` +
-          ` (${res.run.background_type.replace("_", " ")})${warn ? `. ${warn}` : ""}`;
-        if (warn) item.className = "warn";
-        photo += 1;
-      } catch (err) {
-        item.textContent = `${file.name}: not measured. ${err.message.replaceAll("\n", " ")}`;
-        item.className = "refused";
-      }
-    }
-    run.disabled = false;
+  const showReview = () => {
     if (!state.photos.length) return;
     const tabs = $("#photo-tabs");
     tabs.replaceChildren(...state.photos.map((p, i) => {
@@ -228,6 +238,95 @@ async function main() {
     $("#review").hidden = false;
     $("#export").hidden = false;
     showPhoto(state.photos.length - 1);
+  };
+
+  /** Measure `files` with the sample details in `f` (a FormData), adding them to the session. */
+  const measure = async (files, f) => {
+    const metadata = Object.fromEntries(["date", "operator", "lab", "setup", "site"].map((k) => [k, f.get(k) || ""]));
+    const lineMm = f.get("lineMm") ? Number(f.get("lineMm")) : null;
+    run.disabled = example.disabled = true;
+    status.replaceChildren();
+    let photo = Number(f.get("photo") || 1);
+    for (const file of files) {
+      const item = status.appendChild(li(`${file.name}: measuring…`));
+      await nextFrame();
+      try {
+        const res = await processor.process(file, { sampleId: f.get("sampleId"), photo, metadata, lineMm });
+        // The outline tools need the photo's measuring context: kept from an on-page run, else built on demand.
+        const entry = { key: `${Date.now()}-${state.photos.length}`, name: file.name, file, lineMm, ...res,
+          rows: res.rows.slice(), decisions: [], makeContext: () => contextFor(file, lineMm) };
+        state.photos.push(entry);
+        await savePhoto(entry);
+        const warn = res.problems.map((p) => p.message).join(" ");
+        item.textContent = `${file.name}: ${res.rows.length} particles, ${res.rows.filter((r) => r.review_reason).length} flagged for checking` +
+          ` (${res.run.background_type.replace("_", " ")})${warn ? `. ${warn}` : ""}`;
+        if (warn) item.className = "warn";
+        photo += 1;
+      } catch (err) {
+        item.textContent = `${file.name}: not measured. ${err.message.replaceAll("\n", " ")}`;
+        item.className = "refused";
+      }
+    }
+    run.disabled = example.disabled = false;
+    showReview();
+  };
+
+  // A saved session from an earlier visit: offer to resume it.
+  try {
+    const info = await session.peek();
+    if (info) {
+      const when = new Date(info.savedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      $("#resume-text").textContent = `You have an unfinished session from ${when}: ${info.photos} photo${info.photos === 1 ? "" : "s"}, ` +
+        `${info.particles} particles, ${info.reviewed} reviewed.`;
+      $("#resume").hidden = false;
+    }
+  } catch {
+    /* storage blocked: nothing to resume */
+  }
+  $("#resume-yes").addEventListener("click", async () => {
+    const b = $("#resume-yes");
+    b.disabled = true;
+    b.textContent = "Loading…";
+    try {
+      const photos = await session.load();
+      for (const p of photos) state.photos.push({ ...p, makeContext: () => contextFor(p.file, p.lineMm) });
+      state.sessionOpen = true;
+      $("#resume").hidden = true;
+      savedNote();
+      showReview();
+    } catch (e) {
+      b.textContent = "Resume";
+      b.disabled = false;
+      $("#resume-text").textContent = `The saved session could not be loaded: ${e.message}`;
+    }
+  });
+  $("#resume-no").addEventListener("click", async () => {
+    $("#resume").hidden = true;
+    await session.clear().catch(() => {});
+  });
+  $("#start-over").addEventListener("click", async () => {
+    if (!confirm("Clear these results from this browser and start again? Download anything you want to keep first.")) return;
+    await session.clear().catch(() => {});
+    location.reload();
+  });
+
+  example.addEventListener("click", async () => {
+    if (!form.elements.sampleId.value) form.elements.sampleId.value = "EXAMPLE";
+    const files = [];
+    for (const url of EXAMPLES) {
+      const res = await fetch(url);
+      if (!res.ok) {
+        status.replaceChildren(li(`The example photos could not be loaded (${res.status}).`, "refused"));
+        return;
+      }
+      files.push(new File([await res.blob()], url.split("/").pop(), { type: "image/jpeg" }));
+    }
+    await measure(files, new FormData(form));
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await measure([...form.elements.files.files], new FormData(form));
   });
 
   document.addEventListener("keydown", (e) => {

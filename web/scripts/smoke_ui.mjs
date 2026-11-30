@@ -203,8 +203,45 @@ try {
   const html = (await binary("summary.html")).toString();
   assert.match(html, /Sample S042/);
   assert.equal((html.match(/<img src="data:image\/jpeg/g) || []).length, 2);
+
+  // Save and resume: after a reload the session is offered, and resuming gives back the same results, with the
+  // outline tools working (they need the saved photo).
+  const before = await download("particles.csv");
+  await page.waitForTimeout(800); // the last decision's save
+  await page.reload();
+  await page.waitForSelector("#resume:not([hidden])", { timeout: 120000 });
+  assert.match(await page.textContent("#resume-text"), /2 photos, 9 particles, [1-9]\d* reviewed/);
+  await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
+  await page.click("#resume-yes");
+  await page.waitForSelector(".particles tbody tr", { timeout: 120000 });
+  assert.equal(await page.locator("#photo-tabs button").count(), 2);
+  assert.match(await page.textContent("#saved"), /Saved in this browser/);
+  assert.equal(await download("particles.csv"), before);
+  await page.click("h2");
+  await tool("s", "Drag a line");
+  await page.keyboard.press("Escape");
+
+  // Start over clears the session; then "Try an example" measures the two built-in photos.
+  page.once("dialog", (d) => d.accept());
+  await Promise.all([page.waitForEvent("load"), page.click("#start-over")]);
+  await page.waitForFunction(() => !document.querySelector("#example").disabled, null, { timeout: 120000 });
+  assert.equal(await page.isHidden("#resume"), true);
+  await page.click("#example");
+  await page.waitForFunction(() => document.querySelectorAll("#status li").length === 2 &&
+    ![...document.querySelectorAll("#status li")].some((l) => /measuring/.test(l.textContent)), null, { timeout: 300000 });
+  const ex = await page.$$eval("#status li", (ls) => ls.map((l) => [l.className, l.textContent]));
+  assert.ok(ex.every(([c]) => c !== "refused"), JSON.stringify(ex));
+  assert.match(ex[0][1], /example_white_grid\.jpg: 16 particles/);
+  assert.match(ex[1][1], /example_black_grid\.jpg: 11 particles/);
+  assert.equal(await page.inputValue("input[name=sampleId]"), "EXAMPLE");
+
+  // The help page, with the version in its footer.
+  await page.goto(new URL("help.html", base).href);
+  assert.match(await page.textContent("footer"), /MIPPR v\d+\.\d+\.\d+/);
+  assert.match(await page.textContent("blockquote"), /version \d+\.\d+\.\d+/);
   assert.deepEqual(errors, []);
-  console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, download");
+  console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
+    "download, resume after a reload, start over, the example photos, the help page");
 } finally {
   await browser.close();
   server?.close();

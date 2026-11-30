@@ -254,11 +254,14 @@ Folder: [web/](../web/README.md) (browser app; `src/` mirrors the pipeline parts
 - [x] Photo guidance on the site: print at actual size, whole sheet in frame with all four markers, even light, no flash; and the message shown when a photo has no sheet
 - [x] Download particles.csv, summary.csv, run.json (with the review decisions) and NOTE.txt
 - [x] Download the overlay images (`overlays.zip`), the particle crops (`crops.zip`) and an HTML summary (`summary.html`: counts, flags, review progress, each photo's overlay)
+- [x] "Try an example" on the site (November 30): two built-in synthetic photos (`web/examples/`, made by `web/scripts/make_examples.py`: white and black grid, 16 and 11 particles, among them a fiber, a film, two in one box, one on a line and one near the cutoff) run through the whole flow
+- [x] Help page on the site (`web/help.html`, November 30): photographing, the steps, how particles are found, measurements, colour and shape classes, flags, files, accuracy and limits, privacy, how to cite. A footer on every page gives the version, licences, how to cite and a link to report a problem
+- [x] Save and resume a review in the browser (`web/src/storage/session.js`, November 30): IndexedDB on the user's machine only; the photo, flattened grid and crops saved once, rows, outlines and decisions after every change; the next visit offers to resume; measuring without resuming replaces the session; "Start over" clears it. The CI smoke test reloads the page, resumes and checks the CSV is unchanged and the outline tools still work
 - [x] Prepare hosting on Cloudflare Pages ([HOSTING.md](HOSTING.md)): `scripts/build_site.mjs` builds `dist/` with OpenCV.js served with the site, the backgrounds, and `_headers` (strict security policy, caching); upload limits 60 MB / 60 MP (`web/src/limits.js`); CI runs the app on the built site under its headers. Stays on the user's GitHub and Cloudflare accounts (November 18).
 - [x] Connect the repository in the Cloudflare dashboard (done November 24 as a Worker with static assets, `wrangler.jsonc`; live at https://mippr.dgsidhu.workers.dev, built from `claude/repo-access-600pt5`; steps in HOSTING.md)
 - [x] Keep the browser and Python versions within about a pixel; an exact match is not needed now (November 18)
 - [x] Run the tests on every push (GitHub Actions: pipeline, ruler reader, browser parity tests, plan in sync)
-- [ ] Add the licences (decided November 18: MIT for code, CC BY 4.0 for contributed photos and labels) and contribution notes
+- [ ] Add the licences (decided November 18: MIT for code, CC BY 4.0 for contributed photos and labels) and contribution notes. `LICENSE` (MIT) added November 30, with CC BY 4.0 stated in the README and on the site; contribution notes still to write.
 - [ ] Write the methods page: class definitions, calibration, accuracy and known limits
 - [ ] Tag version 1.0 with a changelog
 - [ ] Pilot with two or three outside users and collect what confused them (no pilot group identified yet, November 18)

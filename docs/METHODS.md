@@ -242,7 +242,7 @@ Reviewers correct labels and outlines, never numbers, so every measurement trace
 
 - **Originals kept:** a corrected label keeps the prediction in `color_label_original` / `morphology_label_original`. An edited outline is re-measured through the same code as the pipeline (`outline_edited = True`), giving exactly the row the pipeline would produce.
 - **Rejected rows kept:** they stay in `particles.csv` (negative examples for training) and are left out of `summary.csv`.
-- **Split** (decided, not yet built): pieces of B4 become B4-1, B4-2, …; the original row stays, marked rejected.
+- **Split and merge:** pieces of B4 become B4-1, B4-2, …; a merge takes the next free ID; the rows replaced stay, marked rejected, and each new row names them in `derived_from`. **Redraw:** draw round the particle; it is re-measured like any other outline.
 - **Order:** flagged and low-confidence particles first, then unflagged, reviewed, rejected.
 - `reviewed_by`, `reviewer_role` (`expert` / `community`) and `reviewed_at` record the latest decision; full history is planned for the Supabase `labels` table.
 
@@ -301,7 +301,7 @@ Each browser module matches Python exactly or to floating-point precision on ide
 - **Small particles:** the Feret bias (5.2) and edge ambiguity (5.5) are largest near the 0.5 mm cutoff, so `flag_near_cutoff` and size classes there are least certain.
 - **Checkerboard:** particles across a black/white edge work in synthetic tests only; on one synthetic 5.8 px/mm A4 checkerboard photo the corner refinement moved outer crossings up to 2.3 px, depending on the OpenCV build (`docs/TECHNICAL_DECISIONS.md`, The browser pipeline).
 - **Provisional thresholds:** colour rules, pellet/film/fiber thresholds, `flag_merged` 0.75, `flag_low_contrast` 100, `flag_size_uncertain` 0.10, all quality-check limits. Each is to be set from labelled sheet photos and changed only in a new, versioned release (`docs/PIPELINE.md`, part 7).
-- **Not built:** v3 morphology model, particle crops, outline redrawing and splitting on the review screen, overlay download, Supabase storage (open question 9b).
+- **Not built:** the v3 morphology model (a training scaffold exists in `training/`), Supabase storage (open question 9b). Work in progress is saved only in the user's own browser.
 - **Open questions:** the validation pass mark (6), checkerboard vs lined grids (1), how the lab measures length and width, who maintains the app (7), where training runs (8).
 
 ## 10. Reproducibility
@@ -310,5 +310,5 @@ Each browser module matches Python exactly or to floating-point precision on ide
 - **Versions:** each row carries `app_version`, `color_rules_version` and `model_version` (`docs/OUTPUT_CSV.md` 4.11). Each run writes `run.json` with the MIPPR version, background, paper, layout, markers found, px/mm and mm/px, the printed-line entry, printer scale, white-balance gains and patch values, quality problems and metrics, and the segmentation parameters (`pipeline/mippr/cli.py`, `_write` / `run_grid`).
 - **Software:** OpenCV.js 4.10.0 pinned by version and hash in the browser; the Python reference uses OpenCV 5 (`web/README.md`). Builds of OpenCV's distance transform without Intel IPP change fiber lengths by about 1e-6 (`docs/TECHNICAL_DECISIONS.md`).
 - **Tests:** pipeline, ruler reader and browser parity tests run on every push (`.github/workflows/tests.yml`).
-- **Licences (decided November 18, 2026):** MIT for code; CC BY 4.0 for contributed photos and labels. Licence files are not yet in the repository (`docs/PIPELINE.md`, part 8).
+- **Licences (decided November 18, 2026):** MIT for code; CC BY 4.0 for contributed photos and labels. The code licence is in [LICENSE](../LICENSE).
 - **Data:** the lab's ParticleCount spreadsheets and photos may be used and published (advisor, November 18); they are kept in Drive, not in this repository (`validation/README.md`).

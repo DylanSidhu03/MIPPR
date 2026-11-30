@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIPPR: how it works</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="doc">
+    <h1>How MIPPR works</h1>
+    <p><a href="index.html">← Back to the app</a></p>
+  </header>
+  <main class="doc">
+    <p>MIPPR measures and classifies hand-picked microplastics larger than 500 µm from photos taken on a printed MIPPR
+      sheet. It replaces measuring each particle by hand in ImageJ, and gives every lab the same rules for colour and
+      shape. This page explains what it does, how, and what it can't do yet. The full methods, with sources, are in
+      <a href="https://github.com/DylanSidhu03/MIPPR/blob/claude/repo-access-600pt5/docs/METHODS.md" rel="noopener">docs/METHODS.md</a>.</p>
+
+    <ul class="toc">
+      <li><a href="#scope">What it does and doesn't do</a></li>
+      <li><a href="#photo">Printing and photographing</a></li>
+      <li><a href="#steps">Using the app</a></li>
+      <li><a href="#find">How particles are found</a></li>
+      <li><a href="#measure">Measurements</a></li>
+      <li><a href="#colour">Colour classes</a></li>
+      <li><a href="#shape">Shape classes</a></li>
+      <li><a href="#flags">Flags</a></li>
+      <li><a href="#files">The downloaded files</a></li>
+      <li><a href="#limits">Accuracy and known limits</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#cite">How to cite, licences, contact</a></li>
+    </ul>
+
+    <h2 id="scope">What it does and doesn't do</h2>
+    <ul>
+      <li><strong>Does:</strong> finds each particle on the sheet, outlines it, measures its size and shape, and
+        classifies its colour and shape (morphology). A person can check and correct every result before downloading.</li>
+      <li><strong>Doesn't:</strong> decide whether a particle is plastic, or which polymer it is. That needs FTIR or
+        Raman spectroscopy. Every download says so.</li>
+      <li><strong>Only on the printed sheets.</strong> A photo without the sheet's four black corner squares is refused:
+        the squares give the scale and the background type.</li>
+    </ul>
+
+    <h2 id="photo">Printing and photographing</h2>
+    <h3>Pick a background</h3>
+    <table>
+      <thead><tr><th>Background</th><th>Use it for</th></tr></thead>
+      <tbody>
+        <tr><td>White grid (white boxes, black lines)</td><td>dark particles</td></tr>
+        <tr><td>Black grid (black boxes, white lines)</td><td>light and clear particles</td></tr>
+        <tr><td>Checkerboard</td><td>mixed samples</td></tr>
+      </tbody>
+    </table>
+    <p>Each sheet has 12 mm boxes, a label in each box's top-left corner (the label becomes the particle's ID, e.g.
+      <code>B4</code>), four corner markers, a white and a grey patch for colour balance, and a 100 mm line to check the
+      printer. The colour-patch versions add six coloured squares; they are recorded with each photo but don't change
+      any result.</p>
+    <h3>Print</h3>
+    <ul>
+      <li>Print at <strong>actual size (100%)</strong>, not "fit to page", on <strong>matte paper</strong>.</li>
+      <li>The printer brand doesn't matter. If it scaled the sheet anyway, the app corrects the scale from the paper's
+        four edges when they show against a darker surface. You can also measure the 100 mm line with a ruler and enter
+        its length.</li>
+    </ul>
+    <h3>Place the particles and take the photo</h3>
+    <ul>
+      <li><strong>One particle per box</strong>, in the middle, not touching a line, and clear of the box's label.</li>
+      <li>Photograph from roughly overhead in diffuse, even light, <strong>without flash</strong>.</li>
+      <li>The whole sheet in the frame: all four corner squares and, ideally, all four paper edges on a darker surface.</li>
+      <li>Use the camera's full resolution: at least 10 pixels per mm. A 12 MP phone with a Letter sheet filling the
+        frame gives about 12–13.</li>
+    </ul>
+    <p>The app warns when a photo is blurry, too dark, overexposed, has glare, uneven light or a colour cast, or is too
+      low in resolution. It still measures, but check those results carefully.</p>
+
+    <h2 id="steps">Using the app</h2>
+    <ol>
+      <li><strong>Print a background</strong> (above).</li>
+      <li><strong>Measure photos.</strong> Enter the sample ID and any details (date, operator, lab, setup, site), choose
+        the photos and press <em>Measure</em>. Photos are numbered from "First photo number", giving labels like
+        <code>S042-P01</code>. No sheet yet? <em>Try an example</em> measures two built-in synthetic photos.</li>
+      <li><strong>Check the results.</strong> Particles the app is unsure about come first. Click a particle on the photo
+        or in the table, or use the keys:
+        <table>
+          <tbody>
+            <tr><td><kbd>A</kbd> confirm</td><td><kbd>X</kbd> reject (not a particle)</td></tr>
+            <tr><td><kbd>N</kbd> / <kbd>P</kbd> next / previous</td><td><kbd>C</kbd> / <kbd>M</kbd> change colour / shape</td></tr>
+            <tr><td><kbd>T</kbd> tar-like tag</td><td><kbd>B</kbd> fiber bundle tag</td></tr>
+            <tr><td><kbd>S</kbd> split: drag a line across the particle</td><td><kbd>G</kbd> merge: click the other piece</td></tr>
+            <tr><td><kbd>R</kbd> redraw: draw round the particle</td><td><kbd>Esc</kbd> cancel a tool</td></tr>
+          </tbody>
+        </table>
+        Enter your name and role (expert or community) first; they are saved with each decision.
+        Reviewers change labels and outlines, never numbers: a redrawn outline is measured again exactly as the app
+        would, and the original prediction is kept next to the correction.</li>
+      <li><strong>Download</strong> the results (see <a href="#files">the files</a>).</li>
+    </ol>
+    <p><strong>Your work is saved in this browser</strong> as you go, so a refresh or a closed tab doesn't lose it: the
+      next visit offers to resume. It stays on this computer only. Measuring new photos without resuming replaces the
+      saved session, and <em>Start over</em> clears it. Download the results to keep them for good.</p>
+
+    <h2 id="find">How particles are found</h2>
+    <ol>
+      <li>The corner markers give the sheet's type, paper size and scale. The photo is flattened (tilt and lens
+        distortion removed) using the markers and the grid's own line crossings.</li>
+      <li>Each box's background colour is taken from its own interior, so no photo of an empty sheet is needed.</li>
+      <li>Pixels that differ clearly from their box's background become the particle. The printed lines and labels are
+        masked, so they never become particles, but a fiber crossing a line stays in one piece.</li>
+      <li>Each outline is placed where the particle's contrast falls to half, so faint and strong particles are outlined
+        the same way.</li>
+      <li>Each particle takes the label of the box its centre is in. Two particles in one box become <code>B4-1</code>
+        and <code>B4-2</code>, flagged for review.</li>
+    </ol>
+
+    <h2 id="measure">Measurements</h2>
+    <p>Sizes and shapes are fixed formulas on the outline: the same outline always gives the same numbers. They follow
+      <strong>ImageJ's Analyze Particles</strong>, so they compare with the usual lab workflow.</p>
+    <table>
+      <thead><tr><th>Column</th><th>ImageJ name</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>length_mm</code></td><td>Feret</td><td>Longest distance across the particle. <strong>The main size.</strong></td></tr>
+        <tr><td><code>width_mm</code></td><td>MinFeret</td><td>Narrowest distance across</td></tr>
+        <tr><td><code>area_mm2</code></td><td>Area</td><td>Area inside the outline</td></tr>
+        <tr><td><code>perimeter_mm</code></td><td>Perim.</td><td>Length of the outline</td></tr>
+        <tr><td><code>circularity</code></td><td>Circ.</td><td>4π × area ÷ perimeter² (1 = a circle)</td></tr>
+        <tr><td><code>aspect_ratio</code></td><td>AR</td><td>Long ÷ short axis of the fitted ellipse</td></tr>
+        <tr><td><code>roundness</code></td><td>Round</td><td>4 × area ÷ (π × long axis²)</td></tr>
+        <tr><td><code>solidity</code></td><td>Solidity</td><td>Area ÷ area of the convex hull (1 = no dents)</td></tr>
+      </tbody>
+    </table>
+    <p>Also recorded: circle-equivalent diameter, convex area and perimeter, length:width (<code>feret_ratio</code>),
+      sub-pixel perimeter and circularity, the length along a fiber's centre line, opacity (0 = see-through,
+      1 = opaque), mean colour (Lab, RGB, HSV, hex), and the size class (<code>&lt;0.5</code>, <code>0.5-1</code>,
+      <code>1-2</code>, <code>2-5</code>, <code>&gt;5</code> mm).</p>
+    <p><strong>Size check.</strong> Each outline is also drawn a little wider and narrower (at 40% and 60% of the
+      contrast instead of 50%). If the length changes by more than 10% between them, the size is flagged as unsure.</p>
+
+    <h2 id="colour">Colour classes</h2>
+    <p>13 classes: clear, white, black, grey, blue, green, red, yellow, orange, brown, pink, purple and multicolor.
+      After the photo is colour-balanced on the sheet's white patch, every pixel of the particle is sorted by lightness,
+      colourfulness and hue; the most common class is the label and the next one is recorded as the second colour.
+      A particle is <em>multicolor</em> when its second colour covers at least 20% and is clearly different, and
+      <em>clear</em> when it is see-through and nearly colourless (clear and white are told apart by opacity).
+      The confidence is the share of pixels that agree with the label.
+      <strong>These rules are provisional</strong> until they are fitted to labelled lab particles.</p>
+
+    <h2 id="shape">Shape classes</h2>
+    <table>
+      <thead><tr><th>Class</th><th>Looks like</th><th>How it is decided now</th></tr></thead>
+      <tbody>
+        <tr><td>Fiber</td><td>Long and thin, even width</td><td>Length:width at least 3:1</td></tr>
+        <tr><td>Pellet</td><td>Round, smooth, manufactured</td><td>Round, solid and nearly as wide as long</td></tr>
+        <tr><td>Film</td><td>Thin flexible sheet, often see-through</td><td>See-through (opacity under 0.5) and not a fiber</td></tr>
+        <tr><td>Fragment</td><td>Hard, irregular, broken edges</td><td>When no rule applies</td></tr>
+        <tr><td>Rubbery fragment</td><td>Soft, rubbery-looking, usually black</td><td>Needs the image model (planned); a reviewer can set it</td></tr>
+        <tr><td>Foam</td><td>Spongy or porous, often white</td><td>Needs the image model (planned); a reviewer can set it</td></tr>
+        <tr><td>Other</td><td>Doesn't clearly fit</td><td>Set by a reviewer</td></tr>
+      </tbody>
+    </table>
+    <p>The thresholds are starting values, to be tuned on labelled particles. An image model for the classes the rules
+      can't tell apart is planned. A reviewer can also tag a particle as <em>tar-like</em>; the app never decides that
+      itself.</p>
+
+    <h2 id="flags">Flags</h2>
+    <p>A flag sends a particle to the front of the review list; it never removes it. The <code>review_reason</code>
+      column lists a particle's flags.</p>
+    <table>
+      <thead><tr><th>Flag</th><th>Means</th></tr></thead>
+      <tbody>
+        <tr><td><code>size_uncertain</code></td><td>The edge is soft, so the size depends on where it is drawn (over 10%)</td></tr>
+        <tr><td><code>low_contrast</code></td><td>The particle barely differs from the background; the outline may be incomplete. Try the other background.</td></tr>
+        <tr><td><code>line</code></td><td>Touches a printed line or a box label</td></tr>
+        <tr><td><code>multi_blob</code></td><td>More than one piece in the box</td></tr>
+        <tr><td><code>merged</code></td><td>Shape with deep dents: perhaps two particles touching</td></tr>
+        <tr><td><code>edge</code></td><td>At the edge of the grid or photo; may be cut off</td></tr>
+        <tr><td><code>near_cutoff</code></td><td>Length 0.45–0.55 mm, close to the 500 µm sieve size</td></tr>
+        <tr><td><code>min_width</code></td><td>Narrower than 0.5 mm, so it may have passed the sieve</td></tr>
+        <tr><td><code>width_unresolved</code></td><td>Too thin to measure its width from the photo (thin fibers)</td></tr>
+        <tr><td><code>scale</code></td><td>A marker was missing or the scale was corrected for the printer</td></tr>
+        <tr><td><code>bundle</code></td><td>A fiber bundle, set by a reviewer</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="files">The downloaded files</h2>
+    <table>
+      <tbody>
+        <tr><td><code>particles.csv</code></td><td>One row per particle: IDs, sample details, every measurement, colour, shape, confidences, flags and the review. Rejected particles stay in the file, marked rejected.</td></tr>
+        <tr><td><code>summary.csv</code></td><td>One row per sample: counts by shape, colour and size class, review and flag counts. Rejected particles are left out.</td></tr>
+        <tr><td><code>run.json</code></td><td>Everything needed to reproduce a run: app version, scale, background, photo checks, settings and each review decision</td></tr>
+        <tr><td><code>NOTE.txt</code></td><td>The reminder that plastic and polymer type were not tested</td></tr>
+        <tr><td>Particle crops (zip)</td><td>A picture of each particle with its background removed, named in the CSV's <code>crop_file</code> column</td></tr>
+        <tr><td>Overlay images (zip)</td><td>Each flattened photo with every particle outlined and labelled</td></tr>
+        <tr><td>Summary (HTML)</td><td>A one-page report with the counts, flags, review progress and every overlay</td></tr>
+      </tbody>
+    </table>
+    <p>Every column is defined in the
+      <a href="https://github.com/DylanSidhu03/MIPPR/blob/claude/repo-access-600pt5/docs/OUTPUT_CSV.md" rel="noopener">output dictionary</a>.</p>
+
+    <h2 id="limits">Accuracy and known limits</h2>
+    <ul>
+      <li><strong>Not yet validated on real photos of the printed sheets.</strong> The lab's labelled particles are being
+        re-photographed on the sheets; until then, treat results as a first version and check them.</li>
+      <li>So far: on synthetic photos the flattening puts the printed lines within about 0.1 pixel, and the printer
+        scale is corrected to within 0.1%. On the lab's older ImageJ sample (24 particles), length, width and area agree
+        with ImageJ to within about 0.5% at the median.</li>
+      <li><strong>Small particles:</strong> near 0.5 mm a particle is only about 5–7 pixels across, so sizes there are
+        least certain (Feret length reads about 0.1 mm long at 10 px/mm).</li>
+      <li><strong>Low contrast:</strong> a white particle on the white grid, or a dark one on the black grid, may be
+        missed. Pick the background that contrasts. Clear films are the hardest case.</li>
+      <li><strong>Thin fibers:</strong> their width can't be measured on a whole-sheet photo; length is reported.</li>
+      <li><strong>Provisional thresholds:</strong> the colour rules, shape rules and flag limits are starting values,
+        to be set from labelled lab particles and changed only in a new, versioned release.</li>
+      <li>Large batches are limited by your computer, since everything runs in the browser. Photos up to 60 MB and
+        60 megapixels.</li>
+    </ul>
+
+    <h2 id="privacy">Privacy</h2>
+    <p>Photos are processed on your own computer, in this browser. Nothing is uploaded: the site only sends the app's
+      files to you. Work in progress is saved in this browser's own storage until you clear it or start over. Your name
+      as reviewer is remembered in this browser and written into the files you download.</p>
+
+    <h2 id="cite">How to cite, licences, contact</h2>
+    <p>Until a versioned release with a DOI exists, please cite the software and its version, shown at the bottom of
+      every page:</p>
+    <blockquote>MIPPR: measuring and classifying microplastics from photos on printed grid sheets, version <span data-app-version>0.1.0</span>.
+      Moore Institute for Plastic Pollution Research and the University of San Francisco.
+      https://github.com/DylanSidhu03/MIPPR</blockquote>
+    <p>Each <code>particles.csv</code> row also records the app, colour-rule and model versions, so results stay
+      traceable.</p>
+    <ul>
+      <li><strong>Code:</strong> <a href="https://opensource.org/license/mit" rel="noopener">MIT licence</a>.</li>
+      <li><strong>Contributed photos and labels:</strong>
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.</li>
+      <li><strong>Problems or questions:</strong> <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">open an issue on GitHub</a>.
+        Please say what you did, what you expected, and (if you can share it) the photo.</li>
+    </ul>
+  </main>
+  <footer class="doc">
+    <p>Visual classification only: whether a particle is plastic, and its polymer type, are not tested.</p>
+    <p>MIPPR v<span data-app-version>0.1.0</span> · <a href="index.html">The app</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">Report a problem</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR" rel="noopener">Source code</a></p>
+    <p>Code: <a href="https://opensource.org/license/mit" rel="noopener">MIT licence</a>. Contributed photos and labels:
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
+      Moore Institute for Plastic Pollution Research and the University of San Francisco.</p>
+  </footer>
+  <script type="module" src="src/footer.js"></script>
+</body>
+</html>
