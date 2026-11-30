@@ -91,6 +91,13 @@ Decided after reviewing the lab's records ([LAB_DATA.md](LAB_DATA.md)); the stan
 - **Tar:** an optional reviewer tag `tar_like`; no automatic detection.
 - **Validation:** match the lab's plate photos to their spreadsheet rows and compare per class; the pass mark is set after.
 
+### One sheet version, with the colour patches (user, November 30, 2026)
+
+- Every printable sheet now carries the six coloured patches; the plain version without them is no longer offered. There are six PDFs: three backgrounds, Letter and A4, under the plain names (`backgrounds/mippr_<background>_<paper>.pdf`).
+- The patches stay a record only (a stamp of that printout under that light, in `run.json`); the white patch alone corrects colour, and nothing measured changes.
+- Sheets already printed without the patches still work: their marker IDs (0–23) are still recognised. The colour-patch sheets keep IDs 24–47, so the app always knows whether the patches are there.
+- The demo photos behind "Try an example" were remade on the colour-patch sheets.
+
 ### Answers to the open questions (user and advisor, November 18, 2026)
 
 - **ImageJ is the main guideline for every measurement** (size, shape, colour and morphology), with anything else useful kept as extra columns:

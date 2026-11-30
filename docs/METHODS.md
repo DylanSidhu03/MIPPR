@@ -36,7 +36,7 @@ Every sheet ("Standard" design, chosen November 5, 2026; `docs/TECHNICAL_DECISIO
 | Corner markers | Four ArUco markers, 4x4_50 dictionary, 18 mm. Their IDs encode the background type and paper size. |
 | Scale check | A printed 100 mm line in the bottom margin |
 | White balance | White and grey patches in the top margin |
-| Optional colour patches | A version of each sheet adds six 12 mm patches (red, yellow, green, cyan, blue, magenta), on their own marker IDs (24–47) |
+| Colour patches | Six 12 mm patches (red, yellow, green, cyan, blue, magenta), on every sheet since November 30, 2026, with their own marker IDs (24–47). Sheets printed earlier without them (IDs 0–23) are still read. |
 
 The box size (12 mm) still needs testing with the largest particles and long fibers on real photos (Drive open question 1a).
 

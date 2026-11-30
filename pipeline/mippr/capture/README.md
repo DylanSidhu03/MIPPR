@@ -31,7 +31,7 @@ Turn a phone or camera photo into a flat, correctly scaled, colour-corrected ima
 - [x] **Minimum resolution rule:** 10 px per mm for 0.5 mm particles (below). Fiber length still to check.
 - [ ] **Uneven light on the black grid:** it has no white boxes, so the shadow check doesn't run there yet.
 - [ ] **Test on real phone photos** of the printed sheets: flattening, scale against a ruler, white balance.
-- [x] **Colour reference:** a version of each sheet with six coloured patches (`--color-patches`, marker IDs 24–47); their colours after white balance go in `run.json`. Printers render colours differently, so they are a record, not a standard.
+- [x] **Colour reference:** six coloured patches on every sheet (`mippr.cli sheet` always prints them, since November 30; marker IDs 24–47). Sheets printed earlier without them (IDs 0–23) are still read. Their colours after white balance go in `run.json`. Printers render colours differently, so they are a record, not a standard.
 - [x] **Printer independence:** the printer's scale from the paper's edges (below).
 
 ## The printer shouldn't matter

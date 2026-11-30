@@ -1,6 +1,6 @@
 """Make the demo photos behind the app's "Try an example" button (web/examples/).
 
-Synthetic phone photos of the printed white and black grids (Letter), with a mix of particles: pellets,
+Synthetic phone photos of the printed white and black grids (Letter, with the colour patches like every sheet), with a mix of particles: pellets,
 irregular fragments, fibers, a translucent film, a tiny particle near the 0.5 mm cutoff, one touching a
 line and two in one box, so every part of the review screen has something to show. Made with the same
 synthetic camera as the tests (tilt, lens distortion, uneven light, blur, noise). Not real particles.
@@ -16,7 +16,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 from mippr.capture.sheet import Layout  # noqa: E402
-from mippr.capture.synthetic import draw_particle, photograph, sheet_bgr  # noqa: E402
+from mippr.capture.synthetic import draw_particle, photograph, sheet_bgr  # sheet_bgr draws the colour patches  # noqa: E402
 
 DPI = 300
 PPM = DPI / 25.4
@@ -53,7 +53,7 @@ def fiber(img, lay, box, length_mm, width_mm, color, bend=0.0, angle=0.0):
 
 
 def white_grid():
-    lay = Layout("white_grid", "letter")
+    lay = Layout("white_grid", "letter", color_patches=True)
     img = sheet_bgr(lay, DPI)
     draw_particle(img, lay, DPI, "B2", "disc", 3.0, (40, 40, 200))            # red pellet
     draw_particle(img, lay, DPI, "B5", "disc", 2.2, (180, 90, 20))            # blue pellet
@@ -75,7 +75,7 @@ def white_grid():
 
 
 def black_grid():
-    lay = Layout("black_grid", "letter")
+    lay = Layout("black_grid", "letter", color_patches=True)
     img = sheet_bgr(lay, DPI)
     fragment(img, lay, "B3", 4.0, (235, 235, 235), 11)                        # white fragment
     draw_particle(img, lay, DPI, "B7", "disc", 3.5, (230, 230, 230))          # white pellet

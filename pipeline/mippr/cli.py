@@ -141,10 +141,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    s = sub.add_parser("sheet", help="make a printable background (vector PDF; --png also writes an image)")
+    s = sub.add_parser("sheet", help="make a printable background (vector PDF, with the six colour patches; "
+                                    "--png also writes an image)")
     s.add_argument("--background", choices=BACKGROUNDS, default="white_grid")
     s.add_argument("--paper", choices=tuple(PAPERS), default="letter")
-    s.add_argument("--color-patches", action="store_true", help="the version with six coloured patches")
     s.add_argument("--png", action="store_true", help="also write a PNG at --dpi")
     s.add_argument("--dpi", type=int, default=600)
     s.add_argument("--out", default="sheets")
@@ -189,8 +189,10 @@ def main(argv=None):
         if a.cmd == "sheet":
             out = Path(a.out)
             out.mkdir(parents=True, exist_ok=True)
-            lay = Layout(a.background, a.paper, color_patches=a.color_patches)
-            stem = out / lay.name
+            # Every sheet carries the six colour patches (user, November 30): there is one version per background and
+            # paper. Sheets printed earlier without them (marker IDs 0-23) are still read.
+            lay = Layout(a.background, a.paper, color_patches=True)
+            stem = out / f"mippr_{a.background}_{a.paper}"
             save_sheet(lay, f"{stem}.png" if a.png else None, f"{stem}.pdf", a.dpi)
             print(f"{lay.rows} x {lay.cols} boxes of {lay.box_mm:g} mm -> {stem}.pdf (print at actual size)")
             return
