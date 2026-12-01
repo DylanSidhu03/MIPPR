@@ -91,6 +91,28 @@
           <p id="share-status" class="hint" aria-live="polite"></p>
         </div>
       </div>
+      <div class="feedback-wrap">
+        <form class="feedback" data-page="app">
+          <h3>How did it go?</h3>
+          <p class="hint">Tell us what worked and what didn't: a particle it missed, a wrong colour or shape, a confusing step, or an idea. No account needed.</p>
+          <div class="fields">
+            <label>What is it about?
+              <select name="type">
+                <option>Suggestion or idea</option>
+                <option>Something didn't work</option>
+                <option>A result looks wrong</option>
+                <option>Question</option>
+                <option>Other</option>
+              </select></label>
+            <label>Your email (optional, if you'd like a reply) <input name="email" type="email" autocomplete="email"></label>
+          </div>
+          <label>Your message <textarea name="message" rows="4" maxlength="3000" required placeholder="For example: the app missed the clear film in box C4, or: it would help if…"></textarea></label>
+          <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+          <div class="buttons"><button type="submit" class="primary">Send feedback</button></div>
+          <p class="feedback-status hint" aria-live="polite"></p>
+          <p class="hint">Please don't include personal details beyond an email address. Messages go to the MIPPR team only.</p>
+        </form>
+      </div>
       <p class="hint">Finished? <button id="start-over">Start over</button> clears these results from this browser.</p>
     </section>
   </main>

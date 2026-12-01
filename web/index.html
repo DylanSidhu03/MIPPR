@@ -91,6 +91,30 @@
       <p class="hint">Signing in is optional. It only adds saving to your own Google Drive and sharing with the lab.</p>
     </section>
 
+    <section id="feedback">
+      <h2>Ideas, problems or questions?</h2>
+      <form class="feedback" data-page="home">
+        <h3>Send us feedback</h3>
+        <p class="hint">We'd love to hear what would make MIPPR more useful, what was confusing, or what went wrong. No account needed.</p>
+        <div class="fields">
+          <label>What is it about?
+            <select name="type">
+              <option>Suggestion or idea</option>
+              <option>Something didn't work</option>
+              <option>A result looks wrong</option>
+              <option>Question</option>
+              <option>Other</option>
+            </select></label>
+          <label>Your email (optional, if you'd like a reply) <input name="email" type="email" autocomplete="email"></label>
+        </div>
+        <label>Your message <textarea name="message" rows="4" maxlength="3000" required placeholder="What would you like to see, or what happened?"></textarea></label>
+        <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="buttons"><button type="submit" class="primary">Send feedback</button></div>
+        <p class="feedback-status hint" aria-live="polite"></p>
+        <p class="hint">Please don't include personal details beyond an email address. Messages go to the MIPPR team only.</p>
+      </form>
+    </section>
+
     <section id="sheets">
       <h2>Printable sheets</h2>
       <p>Pick the background that contrasts with your particles. Print at <strong>actual size (100%)</strong>, not "fit to

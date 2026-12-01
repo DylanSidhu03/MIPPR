@@ -199,3 +199,12 @@ button.primary kbd, #run kbd { background: rgba(255, 255, 255, 0.16); border-col
   .steps li::before { color: #c9d48f; }
   button.primary kbd { background: rgba(0, 0, 0, 0.12); border-color: rgba(0, 0, 0, 0.35); }
 }
+/* Feedback box */
+textarea { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  width: 100%; resize: vertical; min-height: 96px; }
+textarea:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+form.feedback h3 { margin: 0 0 4px; }
+form.feedback > label { margin-bottom: 10px; }
+.feedback-wrap { margin-top: 20px; padding: 16px 18px; border-radius: 12px; background: var(--olive-soft); border: 1px solid var(--olive); }
+#feedback { background: linear-gradient(135deg, var(--olive-soft), var(--panel) 70%); border: 1px solid var(--olive); }
+.trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

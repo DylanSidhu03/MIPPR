@@ -12,3 +12,14 @@ export const GOOGLE_CLIENT_ID = "";
  * can collect contributed photos and labels. Empty: the share button is hidden.
  */
 export const LAB_SHARE_EMAIL = "";
+
+/**
+ * The feedback box (main page, and the app page after results) sends each message to a Google Form the project
+ * owns; answers collect in its Google Sheet. `action` is the form's address ending in /formResponse, and each field
+ * is the form question's entry ID ("entry.123456789"), read from the form's pre-filled link (docs/FEEDBACK.md).
+ * Empty `action`: the feedback box says it isn't set up yet.
+ */
+export const FEEDBACK_FORM = {
+  action: "",
+  fields: { type: "", message: "", email: "", page: "", version: "" },
+};

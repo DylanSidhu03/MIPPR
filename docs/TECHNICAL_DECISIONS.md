@@ -98,6 +98,10 @@ Decided after reviewing the lab's records ([LAB_DATA.md](LAB_DATA.md)); the stan
 - **Two pages:** `index.html` is the main page (what MIPPR is for, the example measured and reviewed in place without saving anything, the sheets, sign in or open the app); `app.html` measures your own photos. The sign-in carries between them for the tab (`sessionStorage`).
 - The security policy adds Google's sign-in (`accounts.google.com/gsi/`) and the Drive API (`www.googleapis.com`); the referrer policy is now `strict-origin-when-cross-origin`, so Google sees only the site's address, which its sign-in checks.
 
+### Feedback box (user, December 1, 2026)
+
+- Feedback goes to a Google Form the project owns (answers in its Sheet), from a box on the main page and one on the app page after results. No account needed; the browser posts straight to Google Forms, so the site still has no server ([FEEDBACK.md](FEEDBACK.md)). The security policy adds `docs.google.com/forms/` to `connect-src` only.
+
 ### Website colours (user, December 1, 2026)
 
 - The site and the downloadable `summary.html` use the Moore Institute for Plastic Pollution Research's logo colours: navy `#0b2a42` (header band, text, main buttons), teal `#5ba3ab` (stripe under the header, focus rings, dark-mode buttons) and olive `#8a935a` (second stripe, section markers). The logo itself is not on the site.

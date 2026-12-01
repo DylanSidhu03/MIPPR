@@ -10,6 +10,7 @@ import { zip } from "./export/zip.js";
 import { drawOverlay } from "./review/screen.js";
 import * as session from "./storage/session.js";
 import * as google from "./storage/google.js";
+import { setUpFeedback } from "./feedback.js";
 
 /** The demo photos behind "Try an example" (web/examples/, made by web/scripts/make_examples.py). */
 export const EXAMPLES = ["examples/example_white_grid.jpg", "examples/example_black_grid.jpg"];
@@ -189,6 +190,7 @@ async function main() {
   const form = $("#measure-form"), run = $("#run"), example = $("#example"), status = $("#status");
   const state = { photos: [], active: null, screen: null, saving: !home, sessionOpen: false };
   const params = new URLSearchParams(location.search);
+  setUpFeedback();
   const remember = (id) => {
     const el = $(id);
     if (!el) return;

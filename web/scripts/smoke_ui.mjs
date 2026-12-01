@@ -93,9 +93,15 @@ const LAB = "lab@example.org";
  * signs in at once with a test token, and the Drive API records what is created, uploaded and shared.
  */
 async function fakeGoogle(page) {
-  const drive = { folders: [], uploads: [], shares: [] };
+  const drive = { folders: [], uploads: [], shares: [], feedback: [] };
   await page.route(/\/src\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "text/javascript",
-    body: `export const GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com"; export const LAB_SHARE_EMAIL = "${LAB}";` }));
+    body: `export const GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com"; export const LAB_SHARE_EMAIL = "${LAB}";
+      export const FEEDBACK_FORM = { action: "https://docs.google.com/forms/d/e/TEST/formResponse",
+        fields: { type: "entry.1", message: "entry.2", email: "entry.3", page: "entry.4", version: "entry.5" } };` }));
+  await page.route("https://docs.google.com/forms/d/e/TEST/formResponse", (r) => {
+    drive.feedback.push(Object.fromEntries(new URLSearchParams(r.request().postData())));
+    return r.fulfill({ status: 200, body: "" });
+  });
   await page.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: `
     window.google = { accounts: { oauth2: {
       initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => o.callback({ access_token: "test-token", expires_in: 3599 }), 10) }),
@@ -266,6 +272,16 @@ try {
   await page.waitForFunction(() => /Shared/.test(document.querySelector("#share-status").textContent));
   assert.deepEqual(drive.shares, [{ folder: "folder2", type: "user", role: "reader", emailAddress: LAB }]);
 
+  // Feedback after the results: sent to the Google Form with the page and version.
+  const appFeedback = page.locator('form.feedback[data-page="app"]');
+  await appFeedback.locator("select[name=type]").selectOption("A result looks wrong");
+  await appFeedback.locator("textarea").fill("B2 was two particles.");
+  await appFeedback.locator("button[type=submit]").click();
+  await page.waitForFunction(() => /Thank you/.test(document.querySelector('form.feedback[data-page="app"] .feedback-status').textContent));
+  assert.match(drive.feedback[0]["entry.5"], /^\d+\.\d+\.\d+$/);
+  assert.deepEqual({ ...drive.feedback[0], "entry.5": "v" },
+    { "entry.1": "A result looks wrong", "entry.2": "B2 was two particles.", "entry.3": "", "entry.4": "app", "entry.5": "v" });
+
   // Save and resume: after a reload the session is offered, and resuming gives back the same results, with the
   // outline tools working (they need the saved photo).
   const before = await download("particles.csv");
@@ -294,6 +310,14 @@ try {
   await page.goto(pageUrl("index.html"));
   assert.match(await page.textContent("#about"), /What it's for/);
   assert.match(await page.textContent("#account-text"), /Signed in as Test Person/); // the sign-in carries across pages
+  // Feedback from the main page, with an email for a reply.
+  await page.fill('form.feedback[data-page="home"] textarea', "Could it count fibers too?");
+  await page.fill('form.feedback[data-page="home"] input[name=email]', "someone@example.org");
+  await page.click('form.feedback[data-page="home"] button[type=submit]');
+  await page.waitForFunction(() => /Thank you/.test(document.querySelector('form.feedback[data-page="home"] .feedback-status').textContent));
+  assert.equal(drive.feedback[1]["entry.2"], "Could it count fibers too?");
+  assert.equal(drive.feedback[1]["entry.3"], "someone@example.org");
+  assert.equal(drive.feedback[1]["entry.4"], "home");
   await page.click("#example");
   await page.waitForFunction(() => document.querySelectorAll("#status li").length === 2 &&
     ![...document.querySelectorAll("#status li")].some((l) => /measuring/.test(l.textContent)), null, { timeout: 300000 });
@@ -319,7 +343,7 @@ try {
   assert.match(await page.textContent("blockquote"), /version \d+\.\d+\.\d+/);
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
-    "download, save to Google Drive and share (Google stood in for), resume after a reload, start over, the main page's example, the help page");
+    "download, save to Google Drive and share (Google stood in for), feedback, resume after a reload, start over, the main page's example, the help page");
 } finally {
   await browser.close();
   server?.close();

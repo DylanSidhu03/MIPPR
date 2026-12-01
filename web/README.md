@@ -26,6 +26,7 @@ The website people use: print a background, upload photos, get results, review t
 | `src/storage/` | 9 `google.js`: optional Google sign-in, save to Drive, share with the lab ([STORAGE.md](../docs/STORAGE.md)); `session.js`: saves and resumes a review in this browser (IndexedDB); `config.js` holds the public Google client ID | |
 | `src/export/` | 8 CSV and summary | `export.py` |
 | `src/app.js`, `index.html` (main page, the example), `app.html` (measure your own photos) | 8 Screens and flow | `cli.py` |
+| `src/feedback.js` | 8 Feedback box, sent to a Google Form ([FEEDBACK.md](../docs/FEEDBACK.md)) | |
 | `help.html`, `src/footer.js`, `src/version.js` | 8 Help page and footer (version, licences, citing) | |
 | `examples/` | 8 The photos behind "Try an example" (`scripts/make_examples.py`) | `capture/synthetic.py` |
 

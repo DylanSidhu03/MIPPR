@@ -39,13 +39,14 @@ for (const f of readdirSync(join(root, "backgrounds"))) {
 // first fetching it from a data: URL, hence connect-src data:);
 // found by running the built site under this policy. Google sign-in (optional, storage/google.js) adds Google
 // Identity Services' script, frame and style (accounts.google.com/gsi/) and the Drive API (www.googleapis.com), as
+// well as the feedback box's Google Form (docs.google.com/forms/), as
 // Google documents for a Content-Security-Policy; the referrer policy sends Google only the site's address, which
 // its sign-in checks. blob: covers the downloads the app makes. OpenCV.js
 // and the PDFs never change under the same name, so they may be cached for a long time; the app's own files
 // are revalidated. Cloudflare joins the headers of every rule a path matches, so each Cache-Control is set by
 // exactly one rule (a no-cache under /* would be joined onto the long caching below and cancel it).
 writeFileSync(join(dist, "_headers"), `/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; worker-src 'self'; img-src 'self' data: blob:; style-src 'self' https://accounts.google.com/gsi/style; connect-src 'self' data: https://accounts.google.com/gsi/ https://www.googleapis.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; worker-src 'self'; img-src 'self' data: blob:; style-src 'self' https://accounts.google.com/gsi/style; connect-src 'self' data: https://accounts.google.com/gsi/ https://www.googleapis.com https://docs.google.com/forms/; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
