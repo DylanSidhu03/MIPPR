@@ -273,24 +273,24 @@ Folder: [web/](../web/README.md) (browser app; `src/` mirrors the pipeline parts
 
 ## 9. Storage
 
-**Goal:** Keep results, labels and model versions in one place, safely and for free.
+**Goal:** Keep results, labels and model versions safely and for free.
 
-**Flow:** Rows + review decisions -> Supabase tables + snapshots
+**Flow:** Rows + review decisions -> the user's Google Drive (optional sign-in) -> folders shared with the lab -> snapshots
 
-Folder: [database/](../database/README.md) (draft schema) and `web/src/storage/` (client).
+Folder: `web/src/storage/` (`google.js`: sign-in and Drive; `session.js`: work in progress in this browser). Decision and comparison: [STORAGE.md](STORAGE.md). The earlier Supabase draft stays in [database/](../database/README.md) for reference.
 
-- [ ] Decide what is stored: full photos, crops only, or only measurement rows (Drive open question 9b). Open, to discuss later. The user's idea: connect the user's Google Drive as the storage, and keep both the full photo and each particle's crop, referenced as columns in the CSV.
-- [ ] Set up Supabase: tables for samples, images, particles, labels and model versions, with Row Level Security on every table and no service-role key in client code. A draft is in `database/migrations/0001_draft_schema.sql`.
-- [ ] Add reviewer sign-in with Supabase Auth (expert or community role)
-- [ ] Save confirmed and corrected labels to Supabase from the review screen
-- [ ] Export a versioned database snapshot for each retraining and for publishing
-- [ ] Check Supabase free-tier limits and how to keep the project from pausing (open question 9c); set a data retention policy
-- [ ] Agree the consent terms for contributed photos and labels (open question 9). The licence is decided: CC BY 4.0
+- [x] Decide what is stored (Drive open question 9b). Decided December 1 (user): **Google Drive instead of Supabase**. Sign-in is optional; a save keeps the full photos, every crop, the overlays and all outputs in a folder in the user's own Drive, with `photo_file` and `crop_file` naming files in that folder. Pros and cons in STORAGE.md.
+- [x] Optional Google sign-in (Google Identity Services, `drive.file` scope: the app sees only files it made), **Save to Google Drive** and **Share with the lab** (read access to that folder for the lab's account, after the user agrees to CC BY 4.0) on the app page (`web/src/storage/google.js`, December 1). The browser test stands in for Google and checks every file and the share.
+- [ ] Create the Google Cloud project and OAuth client ID, and set `GOOGLE_CLIENT_ID` and `LAB_SHARE_EMAIL` in `web/src/config.js` (the project owner; steps in STORAGE.md). Until then the site says sign-in isn't set up.
+- [ ] Gather the folders shared with the lab into one versioned snapshot for each retraining and for publishing (a script that reads the shared folders' CSVs, crops and decisions)
+- [ ] Decide how reviewer roles are trusted: today the role (expert or community) is chosen by the user, not checked
+- [ ] Set a data retention policy for the lab's shared folders
+- [ ] Agree the consent terms for contributed photos and labels (open question 9). The licence is decided: CC BY 4.0; the share box's wording is provisional
 - [ ] Publish the labeled dataset or a sample, with a data card (e.g. on Zenodo for a citable DOI per version)
 
 **In:** Rows from part 8, decisions from part 6.  
-**Out:** A shared record of every sample, and snapshots for parts 7 and 10.  
-**Watch for:** Free-tier limits and pausing. Keep exported snapshots as backups.
+**Out:** Each user's saved results, the lab's shared folders, and snapshots for parts 7 and 10.  
+**Watch for:** Training data is spread over many Drives: the lab only sees what people share, and must gather it for each retraining.
 
 ## 10. Model retraining and versioning
 

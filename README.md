@@ -36,6 +36,7 @@ Parts 1–6 flow in order for every photo: capture → segment → measure → c
 - [Methods](docs/METHODS.md): how the app works, class definitions, calibration, accuracy so far and known limits
 - [Printer test kit](docs/PRINTER_TEST.md): check the printer-scale correction on your own phone photos
 - [Hosting](docs/HOSTING.md): putting the app on Cloudflare Pages (build command, output folder, headers, limits)
+- [Storage](docs/STORAGE.md): Google Drive instead of Supabase (pros and cons), and setting up Google sign-in
 
 ## Try it
 

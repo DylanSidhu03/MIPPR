@@ -91,6 +91,13 @@ Decided after reviewing the lab's records ([LAB_DATA.md](LAB_DATA.md)); the stan
 - **Tar:** an optional reviewer tag `tar_like`; no automatic detection.
 - **Validation:** match the lab's plate photos to their spreadsheet rows and compare per class; the pass mark is set after.
 
+### Storage: Google Drive, optional sign-in, main page (user, December 1, 2026)
+
+- **Google Drive replaces Supabase** for storage, the project owner's decision, overriding the Drive spec's Supabase plan (to be updated in Drive's CLAUDE.md). Pros and cons: [STORAGE.md](STORAGE.md).
+- **Sign-in is optional.** Measuring and downloading need no account; signing in with Google adds Save to Google Drive (the user's own Drive, `drive.file` scope) and Share with the lab (read access to the saved folder for the lab's account, after a CC BY 4.0 consent box).
+- **Two pages:** `index.html` is the main page (what MIPPR is for, the example measured and reviewed in place without saving anything, the sheets, sign in or open the app); `app.html` measures your own photos. The sign-in carries between them for the tab (`sessionStorage`).
+- The security policy adds Google's sign-in (`accounts.google.com/gsi/`) and the Drive API (`www.googleapis.com`); the referrer policy is now `strict-origin-when-cross-origin`, so Google sees only the site's address, which its sign-in checks.
+
 ### Website colours (user, December 1, 2026)
 
 - The site and the downloadable `summary.html` use the Moore Institute for Plastic Pollution Research's logo colours: navy `#0b2a42` (header band, text, main buttons), teal `#5ba3ab` (stripe under the header, focus rings, dark-mode buttons) and olive `#8a935a` (second stripe, section markers). The logo itself is not on the site.

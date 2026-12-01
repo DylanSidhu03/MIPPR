@@ -9,7 +9,7 @@ The website people use: print a background, upload photos, get results, review t
 | In | Out |
 |---|---|
 | Photos and sample details typed by the user | `particles.csv`, `summary.csv`, `overlay.png`, `run.json`, `NOTE.txt`, exactly as [docs/OUTPUT_CSV.md](../docs/OUTPUT_CSV.md) |
-| | Reviewed rows saved to Supabase (part 9) |
+| | Signed in: the same files saved to the user's Google Drive, optionally shared with the lab (part 9) |
 
 ## Layout
 
@@ -23,9 +23,9 @@ The website people use: print a background, upload photos, get results, review t
 | `src/color/` | 4 Colour | `color/` |
 | `src/morphology/` | 5 Morphology (rules, and the ONNX model) | `morphology/` |
 | `src/review/` | 6 Review screen | `review/` |
-| `src/storage/` | 9 Supabase client (planned); `session.js` saves and resumes a review in this browser (IndexedDB) | `database/` |
+| `src/storage/` | 9 `google.js`: optional Google sign-in, save to Drive, share with the lab ([STORAGE.md](../docs/STORAGE.md)); `session.js`: saves and resumes a review in this browser (IndexedDB); `config.js` holds the public Google client ID | |
 | `src/export/` | 8 CSV and summary | `export.py` |
-| `src/app.js`, `index.html` | 8 Screens and flow | `cli.py` |
+| `src/app.js`, `index.html` (main page, the example), `app.html` (measure your own photos) | 8 Screens and flow | `cli.py` |
 | `help.html`, `src/footer.js`, `src/version.js` | 8 Help page and footer (version, licences, citing) | |
 | `examples/` | 8 The photos behind "Try an example" (`scripts/make_examples.py`) | `capture/synthetic.py` |
 
@@ -49,7 +49,7 @@ The website people use: print a background, upload photos, get results, review t
 
 `node web/scripts/smoke_ui.mjs` runs the app in Chromium (Playwright): measures two sheet photos, refuses one without a sheet, reviews with keys and a click, and checks the downloaded CSVs. CI runs it too.
 
-Still a stub: `storage/supabase.js` (part 9). `morphology/model.js` builds the v3 model's inputs and runs an exported model with ONNX Runtime Web (`loadModel`, `predict`), but no model exists yet and it isn't wired into the app; when it is, ONNX Runtime Web goes in `vendor/onnxruntime-web/` (served with the site, like OpenCV.js). 
+`morphology/model.js` builds the v3 model's inputs and runs an exported model with ONNX Runtime Web (`loadModel`, `predict`), but no model exists yet and it isn't wired into the app; when it is, ONNX Runtime Web goes in `vendor/onnxruntime-web/` (served with the site, like OpenCV.js). 
 
 Shared helpers: `grids.js` (plain pixel grids and the OpenCV.js morphology and contour calls), and `segmentation/edges.js`, whose `edgeLevel` and `fillHolesGrid` the measurement modules use too (merged November 18; the parity tests are unchanged).
 

@@ -84,7 +84,48 @@ function blankPng(path, w = 400, h = 300) {
 const { chromium } = createRequire(import.meta.url)("playwright");
 // SMOKE_URL=https://... runs the test against a deployed site instead of a local server.
 const server = process.env.SMOKE_URL ? null : await serve();
-const base = (process.env.SMOKE_URL ?? `http://127.0.0.1:${server.address().port}${appPath}`) + (process.env.SMOKE_QUERY ?? ""); // SMOKE_QUERY="?worker=off": on the page
+const siteUrl = process.env.SMOKE_URL ?? `http://127.0.0.1:${server.address().port}${appPath}`;
+const pageUrl = (pageName) => siteUrl + pageName + (process.env.SMOKE_QUERY ?? ""); // SMOKE_QUERY="?worker=off": on the page
+const LAB = "lab@example.org";
+
+/**
+ * Google, stood in for: the site's config gets a test client ID and lab account, Google Identity Services
+ * signs in at once with a test token, and the Drive API records what is created, uploaded and shared.
+ */
+async function fakeGoogle(page) {
+  const drive = { folders: [], uploads: [], shares: [] };
+  await page.route(/\/src\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "text/javascript",
+    body: `export const GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com"; export const LAB_SHARE_EMAIL = "${LAB}";` }));
+  await page.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: `
+    window.google = { accounts: { oauth2: {
+      initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => o.callback({ access_token: "test-token", expires_in: 3599 }), 10) }),
+      revoke: (t, done) => done && done() } } };` }));
+  await page.route("https://www.googleapis.com/**", async (r) => {
+    const req = r.request(), url = new URL(req.url());
+    assert.equal(req.headers().authorization, "Bearer test-token");
+    const ok = (o) => r.fulfill({ contentType: "application/json", body: JSON.stringify(o),
+      headers: { "access-control-allow-origin": "*" } });
+    if (url.pathname === "/oauth2/v3/userinfo") return ok({ name: "Test Person", email: "test@example.org" });
+    if (url.pathname === "/drive/v3/files" && req.method() === "GET") return ok({ files: [] });
+    if (url.pathname === "/drive/v3/files" && req.method() === "POST") {
+      const meta = JSON.parse(req.postData());
+      drive.folders.push(meta);
+      return ok({ id: `folder${drive.folders.length}`, webViewLink: `https://drive.google.com/drive/folders/folder${drive.folders.length}` });
+    }
+    if (url.pathname === "/upload/drive/v3/files" && url.searchParams.get("uploadType") === "multipart") {
+      const meta = JSON.parse(req.postDataBuffer().toString("latin1").match(/\r\n\r\n(\{.*?\})\r\n/)[1]);
+      drive.uploads.push(meta);
+      return ok({ id: `file${drive.uploads.length}` });
+    }
+    const share = url.pathname.match(/^\/drive\/v3\/files\/([^/]+)\/permissions$/);
+    if (share) {
+      drive.shares.push({ folder: share[1], ...JSON.parse(req.postData()) });
+      return ok({ id: "perm1" });
+    }
+    return r.fulfill({ status: 404, body: `unexpected ${req.method()} ${url.pathname}` });
+  });
+  return drive;
+}
 const tmp = mkdtempSync(join(tmpdir(), "mippr-smoke-"));
 blankPng(join(tmp, "not_a_sheet.png"));
 const browser = await chromium.launch();
@@ -94,7 +135,8 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   if (!process.env.SMOKE_QUERY) page.on("console", (m) => m.type() === "warning" && /Processing on the page/.test(m.text()) && errors.push(m.text()));
-  await page.goto(base);
+  const drive = await fakeGoogle(page);
+  await page.goto(pageUrl("app.html"));
   await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
   await page.fill("input[name=sampleId]", "S042");
   await page.setInputFiles("input[name=files]", [join(fixtures, "quality_white_grid.png"), join(tmp, "not_a_sheet.png"),
@@ -204,6 +246,26 @@ try {
   assert.match(html, /Sample S042/);
   assert.equal((html.match(/<img src="data:image\/jpeg/g) || []).length, 2);
 
+  // Save to Google Drive (signing in on the way), then share the folder with the lab.
+  await page.click("#drive-save");
+  await page.waitForFunction(() => /Saved \d+ files/.test(document.querySelector("#drive-status").textContent), null, { timeout: 120000 });
+  assert.match(await page.textContent("#account-text"), /Signed in as Test Person \(test@example\.org\)/);
+  const [root, runFolder] = drive.folders;
+  assert.deepEqual(root, { name: "MIPPR", mimeType: "application/vnd.google-apps.folder" });
+  assert.match(runFolder.name, /^S042 \d{4}-\d\d-\d\d \d\d-\d\d$/);
+  assert.deepEqual(drive.folders.slice(2).map((f) => f.name).sort(), ["crops", "overlays"]);
+  const names = drive.uploads.map((u) => u.name).sort();
+  for (const f of ["particles.csv", "summary.csv", "run.json", "NOTE.txt", "summary.html", "S042-P01_overlay.png",
+    "quality_white_grid.png", "quality_black_grid.png"]) assert.ok(names.includes(f), `${f} not uploaded: ${names}`);
+  assert.equal(drive.uploads.filter((u) => u.name.endsWith(".png") && u.name.startsWith("S042-P0") && !u.name.includes("overlay")).length,
+    rows.filter((r) => r.crop_file).length);
+  assert.equal(await page.isVisible("#share"), true);
+  assert.equal(await page.isDisabled("#share-lab"), true); // until the consent box is ticked
+  await page.check("#share-consent");
+  await page.click("#share-lab");
+  await page.waitForFunction(() => /Shared/.test(document.querySelector("#share-status").textContent));
+  assert.deepEqual(drive.shares, [{ folder: "folder2", type: "user", role: "reader", emailAddress: LAB }]);
+
   // Save and resume: after a reload the session is offered, and resuming gives back the same results, with the
   // outline tools working (they need the saved photo).
   const before = await download("particles.csv");
@@ -221,11 +283,17 @@ try {
   await tool("s", "Drag a line");
   await page.keyboard.press("Escape");
 
-  // Start over clears the session; then "Try an example" measures the two built-in photos.
+  // Start over clears the session.
   page.once("dialog", (d) => d.accept());
   await Promise.all([page.waitForEvent("load"), page.click("#start-over")]);
-  await page.waitForFunction(() => !document.querySelector("#example").disabled, null, { timeout: 120000 });
+  await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
   assert.equal(await page.isHidden("#resume"), true);
+
+  // The main page: the example measures the two built-in photos and shows them in the review screen,
+  // without saving anything (the app page then has nothing to resume).
+  await page.goto(pageUrl("index.html"));
+  assert.match(await page.textContent("#about"), /What it's for/);
+  assert.match(await page.textContent("#account-text"), /Signed in as Test Person/); // the sign-in carries across pages
   await page.click("#example");
   await page.waitForFunction(() => document.querySelectorAll("#status li").length === 2 &&
     ![...document.querySelectorAll("#status li")].some((l) => /measuring/.test(l.textContent)), null, { timeout: 300000 });
@@ -233,15 +301,25 @@ try {
   assert.ok(ex.every(([c]) => c !== "refused"), JSON.stringify(ex));
   assert.match(ex[0][1], /example_white_grid\.jpg: 16 particles/);
   assert.match(ex[1][1], /example_black_grid\.jpg: 11 particles/);
-  assert.equal(await page.inputValue("input[name=sampleId]"), "EXAMPLE");
+  await page.waitForSelector(".particles tbody tr");
+  assert.equal(await page.locator("#photo-tabs button").count(), 2);
+  assert.match(await page.textContent("#photo-tabs"), /EXAMPLE-P01/);
+  const exCsv = (await download("particles.csv")).trim().split("\r\n");
+  assert.equal(exCsv.length - 1, 27);
+  await page.waitForTimeout(800);
+  await page.goto(pageUrl("app.html"));
+  await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
+  assert.equal(await page.isHidden("#resume"), true);
+  await page.click("#sign-out");
+  assert.match(await page.textContent("#account-text"), /Not signed in/);
 
   // The help page, with the version in its footer.
-  await page.goto(new URL("help.html", base).href);
+  await page.goto(pageUrl("help.html"));
   assert.match(await page.textContent("footer"), /MIPPR v\d+\.\d+\.\d+/);
   assert.match(await page.textContent("blockquote"), /version \d+\.\d+\.\d+/);
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
-    "download, resume after a reload, start over, the example photos, the help page");
+    "download, save to Google Drive and share (Google stood in for), resume after a reload, start over, the main page's example, the help page");
 } finally {
   await browser.close();
   server?.close();

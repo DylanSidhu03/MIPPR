@@ -6,24 +6,96 @@
   <title>MIPPR</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-page="home">
   <header>
     <h1>MIPPR</h1>
-    <p>Measure and classify hand-picked microplastics (larger than 500 µm) from photos on a printed MIPPR sheet.
-      Everything runs in your browser; photos are not uploaded anywhere. <a href="help.html">How it works</a></p>
+    <p class="lead">Measure and classify hand-picked microplastics from a photo.</p>
+    <div class="account" id="account">
+      <span id="account-text">Not signed in: you can measure and download; sign in to save to Google Drive.</span>
+      <button id="sign-in" class="on-dark">Sign in with Google</button>
+      <button id="sign-out" class="on-dark" hidden>Sign out</button>
+    </div>
   </header>
   <main id="app">
-    <div id="resume" class="banner" hidden>
-      <p id="resume-text"></p>
-      <div class="buttons"><button id="resume-yes" class="primary">Resume</button><button id="resume-no">Discard it</button></div>
-    </div>
+    <section id="about">
+      <h2>What it's for</h2>
+      <p>Microplastics larger than 500 µm are usually measured and classified by hand: a person looks at every particle,
+        decides its colour and shape, and measures it in ImageJ. That is slow, and results depend on who does it.</p>
+      <p>MIPPR does it from one photo. Place up to about 200 hand-picked particles, one per box, on a printed MIPPR sheet and
+        take a photo with a phone or camera. The app finds every particle, measures its size and shape the way ImageJ does,
+        sorts its colour and shape into standard classes, and lets you check and correct each one before you download a
+        CSV. It is free, open source, and runs in your browser: photos are not uploaded anywhere unless you choose to save
+        them to your own Google Drive.</p>
+      <ul class="features">
+        <li><span class="icon" aria-hidden="true">📏</span><strong>Size and shape</strong>
+          <span>Length, width, area, perimeter, circularity, aspect ratio and solidity, measured the ImageJ way</span></li>
+        <li><span class="icon" aria-hidden="true">🎨</span><strong>Colour</strong>
+          <span>13 standard colour classes, with a second colour and how sure the app is</span></li>
+        <li><span class="icon" aria-hidden="true">🧩</span><strong>Shape class</strong>
+          <span>Fiber, pellet, film, fragment and more, from clear rules</span></li>
+        <li><span class="icon" aria-hidden="true">✅</span><strong>You stay in charge</strong>
+          <span>Confirm, correct, split, merge or redraw any particle before you download</span></li>
+      </ul>      <p class="hint">It does not test whether a particle is plastic or which polymer it is; that needs spectroscopy.
+        <a href="help.html">How it works</a></p>
+    </section>
 
-    <section id="backgrounds">
-      <h2>1. Print a background</h2>
-      <p>Print at <strong>actual size (100%)</strong>, not "fit to page", on matte paper. If your printer scaled the sheet anyway, the
-        app corrects it when the paper's four edges show in the photo against a darker surface; otherwise measure the 100 mm line.
-        Place one particle per box, off the lines and out of the box's top-left corner, and photograph from overhead
-        with the whole sheet, its four paper edges and all four black corner squares in the frame. Even light, no flash.</p>
+    <section id="try">
+      <h2>Try the example</h2>
+      <p>Measure two built-in photos of the white and black grids, with 27 made-up particles, and look through the results.
+        No sign-in needed; nothing is saved. (They are synthetic photos, made by the app's test camera.)</p>
+      <div class="buttons"><button id="example" class="primary">Try the example</button></div>
+      <ol id="status" aria-live="polite"></ol>
+    </section>
+
+    <section id="review" hidden>
+      <h2>The example's results</h2>
+      <p class="hint">This is the review screen you'd use on your own photos. Particles the app is unsure about come first. Click a particle, or use the keys:
+        <kbd>A</kbd> confirm, <kbd>X</kbd> reject, <kbd>N</kbd>/<kbd>P</kbd> next/previous, <kbd>C</kbd> colour,
+        <kbd>M</kbd> shape, <kbd>T</kbd> tar-like, <kbd>B</kbd> fiber bundle.</p>
+      <div class="fields">
+        <label>Your name <input id="reviewer" autocomplete="name"></label>
+        <label>Role <select id="role"><option value="expert">expert</option><option value="community">community</option></select></label>
+      </div>
+      <p id="saved" class="hint" aria-live="polite"></p>
+      <nav id="photo-tabs"></nav>
+      <div id="review-area"></div>
+    </section>
+
+    <section id="export" hidden>
+      <h2>The example's files</h2>
+      <p>One row per particle (<code>particles.csv</code>) and one per sample (<code>summary.csv</code>), as defined in the
+        project's output dictionary. Rejected particles stay in particles.csv and are left out of the summary. Each row's
+        <code>crop_file</code> names its picture in the crops zip; the overlays and the HTML summary show every particle outlined.</p>
+      <div class="buttons">
+        <button data-download="particles.csv">particles.csv</button>
+        <button data-download="summary.csv">summary.csv</button>
+        <button data-download="run.json">run.json</button>
+        <button data-download="NOTE.txt">NOTE.txt</button>
+        <button data-download="crops.zip">Particle crops (zip)</button>
+        <button data-download="overlays.zip">Overlay images (zip)</button>
+        <button data-download="summary.html">Summary (HTML)</button>
+      </div>
+    </section>
+
+    <section id="start">
+      <h2>Measure your own photos</h2>
+      <ol class="steps">
+        <li><strong>Print a sheet</strong> (below) at actual size on matte paper.</li>
+        <li><strong>Place one particle per box</strong> and photograph the whole sheet from overhead, in even light, no flash.</li>
+        <li><strong>Open the app</strong>, upload the photos, check the results and download them, or save them to Google Drive.</li>
+      </ol>
+      <div class="buttons">
+        <a class="button primary" href="app.html" id="open-app">Open the app</a>
+        <button id="sign-in-start">Sign in with Google and open the app</button>
+      </div>
+      <p class="hint">Signing in is optional. It only adds saving to your own Google Drive and sharing with the lab.</p>
+    </section>
+
+    <section id="sheets">
+      <h2>Printable sheets</h2>
+      <p>Pick the background that contrasts with your particles. Print at <strong>actual size (100%)</strong>, not "fit to
+        page". If your printer scales the sheet anyway, the app corrects it when the paper's four edges show in the photo
+        against a darker surface, or you can enter the length of the printed 100 mm line.</p>
       <table>
         <thead><tr><th>Background</th><th>For</th><th>Letter</th><th>A4</th></tr></thead>
         <tbody>
@@ -42,61 +114,6 @@
         corrects the photo's colours; the grey one checks the correction; the coloured squares are recorded with each photo, as
         a stamp of that printout under that light. They don't change any result, because every printer prints colours a
         little differently.</p>
-    </section>
-
-    <section id="measure">
-      <h2>2. Measure photos</h2>
-      <form id="measure-form">
-        <div class="fields">
-          <label>Sample ID <input name="sampleId" required placeholder="S042"></label>
-          <label>First photo number <input name="photo" type="number" min="1" value="1"></label>
-          <label>Date <input name="date" type="date"></label>
-          <label>Operator <input name="operator"></label>
-          <label>Lab <input name="lab"></label>
-          <label>Setup <input name="setup" placeholder="phone, overhead"></label>
-          <label>Site <input name="site"></label>
-          <label>Printed 100 mm line measures (mm) <input name="lineMm" type="number" step="0.1" placeholder="100"></label>
-        </div>
-        <label class="files">Photos <input name="files" type="file" accept="image/*" multiple required></label>
-        <div class="buttons">
-          <button type="submit" id="run" disabled>Loading image tools…</button>
-          <button type="button" id="example" disabled>Try an example</button>
-        </div>
-        <p class="hint">No sheet printed yet? <strong>Try an example</strong> measures two built-in photos of the white and black grids
-          (synthetic photos with made-up particles), so you can see every step.</p>
-      </form>
-      <ol id="status" aria-live="polite"></ol>
-    </section>
-
-    <section id="review" hidden>
-      <h2>3. Check the results</h2>
-      <p class="hint">Particles the app is unsure about come first. Click a particle, or use the keys:
-        <kbd>A</kbd> confirm, <kbd>X</kbd> reject, <kbd>N</kbd>/<kbd>P</kbd> next/previous, <kbd>C</kbd> colour,
-        <kbd>M</kbd> shape, <kbd>T</kbd> tar-like, <kbd>B</kbd> fiber bundle.</p>
-      <div class="fields">
-        <label>Your name <input id="reviewer" autocomplete="name"></label>
-        <label>Role <select id="role"><option value="expert">expert</option><option value="community">community</option></select></label>
-      </div>
-      <p id="saved" class="hint" aria-live="polite"></p>
-      <nav id="photo-tabs"></nav>
-      <div id="review-area"></div>
-    </section>
-
-    <section id="export" hidden>
-      <h2>4. Download</h2>
-      <p>One row per particle (<code>particles.csv</code>) and one per sample (<code>summary.csv</code>), as defined in the
-        project's output dictionary. Rejected particles stay in particles.csv and are left out of the summary. Each row's
-        <code>crop_file</code> names its picture in the crops zip; the overlays and the HTML summary show every particle outlined.</p>
-      <div class="buttons">
-        <button data-download="particles.csv">particles.csv</button>
-        <button data-download="summary.csv">summary.csv</button>
-        <button data-download="run.json">run.json</button>
-        <button data-download="NOTE.txt">NOTE.txt</button>
-        <button data-download="crops.zip">Particle crops (zip)</button>
-        <button data-download="overlays.zip">Overlay images (zip)</button>
-        <button data-download="summary.html">Summary (HTML)</button>
-      </div>
-      <p class="hint">Finished? <button id="start-over">Start over</button> clears these results from this browser.</p>
     </section>
   </main>
   <footer>

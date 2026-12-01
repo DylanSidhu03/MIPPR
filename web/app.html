@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIPPR: measure photos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="app">
+  <header>
+    <p class="crumb"><a href="index.html">MIPPR</a></p>
+    <h1>Measure photos</h1>
+    <p>Everything runs in your browser; photos leave your computer only if you save them to your Google Drive.
+      <a href="help.html">How it works</a></p>
+    <div class="account" id="account">
+      <span id="account-text">Not signed in: you can measure and download; sign in to save to Google Drive.</span>
+      <button id="sign-in" class="on-dark">Sign in with Google</button>
+      <button id="sign-out" class="on-dark" hidden>Sign out</button>
+    </div>
+  </header>
+  <main id="app">
+    <div id="resume" class="banner" hidden>
+      <p id="resume-text"></p>
+      <div class="buttons"><button id="resume-yes" class="primary">Resume</button><button id="resume-no">Discard it</button></div>
+    </div>
+
+    <section id="measure">
+      <h2>1. Measure photos</h2>
+      <p class="hint">Photos must be taken on a printed MIPPR sheet: <a href="index.html#sheets">download the sheets</a>.</p>
+      <form id="measure-form">
+        <div class="fields">
+          <label>Sample ID <input name="sampleId" required placeholder="S042"></label>
+          <label>First photo number <input name="photo" type="number" min="1" value="1"></label>
+          <label>Date <input name="date" type="date"></label>
+          <label>Operator <input name="operator"></label>
+          <label>Lab <input name="lab"></label>
+          <label>Setup <input name="setup" placeholder="phone, overhead"></label>
+          <label>Site <input name="site"></label>
+          <label>Printed 100 mm line measures (mm) <input name="lineMm" type="number" step="0.1" placeholder="100"></label>
+        </div>
+        <label class="files">Photos <input name="files" type="file" accept="image/*" multiple required></label>
+        <div class="buttons">
+          <button type="submit" id="run" disabled>Loading image tools…</button>
+        </div>
+      </form>
+      <ol id="status" aria-live="polite"></ol>
+    </section>
+
+    <section id="review" hidden>
+      <h2>2. Check the results</h2>
+      <p class="hint">Particles the app is unsure about come first. Click a particle, or use the keys:
+        <kbd>A</kbd> confirm, <kbd>X</kbd> reject, <kbd>N</kbd>/<kbd>P</kbd> next/previous, <kbd>C</kbd> colour,
+        <kbd>M</kbd> shape, <kbd>T</kbd> tar-like, <kbd>B</kbd> fiber bundle.</p>
+      <div class="fields">
+        <label>Your name <input id="reviewer" autocomplete="name"></label>
+        <label>Role <select id="role"><option value="expert">expert</option><option value="community">community</option></select></label>
+      </div>
+      <p id="saved" class="hint" aria-live="polite"></p>
+      <nav id="photo-tabs"></nav>
+      <div id="review-area"></div>
+    </section>
+
+    <section id="export" hidden>
+      <h2>3. Download or save</h2>
+      <p>One row per particle (<code>particles.csv</code>) and one per sample (<code>summary.csv</code>), as defined in the
+        project's output dictionary. Rejected particles stay in particles.csv and are left out of the summary. Each row's
+        <code>crop_file</code> names its picture in the crops zip; the overlays and the HTML summary show every particle outlined.</p>
+      <div class="buttons">
+        <button data-download="particles.csv">particles.csv</button>
+        <button data-download="summary.csv">summary.csv</button>
+        <button data-download="run.json">run.json</button>
+        <button data-download="NOTE.txt">NOTE.txt</button>
+        <button data-download="crops.zip">Particle crops (zip)</button>
+        <button data-download="overlays.zip">Overlay images (zip)</button>
+        <button data-download="summary.html">Summary (HTML)</button>
+      </div>
+      <div id="drive" class="drive">
+        <h3>Save to Google Drive</h3>
+        <p id="drive-text" class="hint">Saves everything above, plus the original photos, to a <strong>MIPPR</strong> folder in your
+          own Google Drive. The app can only see the files it saves there, nothing else in your Drive.</p>
+        <label class="check"><input type="checkbox" id="drive-photos" checked> Include the original photos</label>
+        <div class="buttons"><button id="drive-save" class="primary">Save to Google Drive</button></div>
+        <p id="drive-status" class="hint" aria-live="polite"></p>
+        <div id="share" hidden>
+          <h3>Share with the lab</h3>
+          <p class="hint">Gives the MIPPR lab (<span id="lab-email"></span>) read access to this saved folder, so your photos and
+            labels can help check and train the app. You can remove their access in Drive at any time.</p>
+          <label class="check"><input type="checkbox" id="share-consent"> I took these photos (or may share them) and agree to share
+            them and my labels under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.</label>
+          <div class="buttons"><button id="share-lab" disabled>Share with the lab</button></div>
+          <p id="share-status" class="hint" aria-live="polite"></p>
+        </div>
+      </div>
+      <p class="hint">Finished? <button id="start-over">Start over</button> clears these results from this browser.</p>
+    </section>
+  </main>
+  <footer>
+    <p>Visual classification only: whether a particle is plastic, and its polymer type, are not tested.</p>
+    <p>MIPPR v<span data-app-version>0.1.0</span> · <a href="help.html">How it works</a> ·
+      <a href="help.html#cite">How to cite</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">Report a problem</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR" rel="noopener">Source code</a></p>
+    <p>Code: <a href="https://opensource.org/license/mit" rel="noopener">MIT licence</a>. Contributed photos and labels:
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
+      Moore Institute for Plastic Pollution Research and the University of San Francisco.</p>
+  </footer>
+  <script type="module" src="src/footer.js"></script>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
