@@ -91,6 +91,11 @@ Decided after reviewing the lab's records ([LAB_DATA.md](LAB_DATA.md)); the stan
 - **Tar:** an optional reviewer tag `tar_like`; no automatic detection.
 - **Validation:** match the lab's plate photos to their spreadsheet rows and compare per class; the pass mark is set after.
 
+### Website colours (user, December 1, 2026)
+
+- The site and the downloadable `summary.html` use the Moore Institute for Plastic Pollution Research's logo colours: navy `#0b2a42` (header band, text, main buttons), teal `#5ba3ab` (stripe under the header, focus rings, dark-mode buttons) and olive `#8a935a` (second stripe, section markers). The logo itself is not on the site.
+- Where a logo colour is too faint to read as text, a tint of it is used instead (links `#2c7480` on white), and every text/background pair is at least 4.5:1 contrast. Review status colours follow the palette (auto teal, confirmed olive green) but stay distinct from one another, because they also colour the outlines on the photo. Dark mode uses the same hues. All colours are tokens in `web/style.css`.
+
 ### One sheet version, with the colour patches (user, November 30, 2026)
 
 - Every printable sheet now carries the six coloured patches; the plain version without them is no longer offered. There are six PDFs: three backgrounds, Letter and A4, under the plain names (`backgrounds/mippr_<background>_<paper>.pdf`).

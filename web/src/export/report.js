@@ -48,12 +48,12 @@ export function summaryHtml(photos, { generatedAt = new Date().toISOString(), ap
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MIPPR summary</title>
 <style>
-  body { font: 15px/1.5 system-ui, sans-serif; color: #1b211e; background: #fff; margin: 0 auto; padding: 24px 16px; max-width: 960px; }
-  h1 { font-size: 1.5rem; margin: 0 0 4px; } h2 { margin-top: 28px; } h4 { margin: 12px 0 4px; }
-  .meta, .note { color: #5c6661; } .tables { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+  body { font: 15px/1.5 system-ui, sans-serif; color: #0b2a42; background: #fff; margin: 0 auto; padding: 24px 16px; max-width: 960px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; padding-bottom: 6px; border-bottom: 5px solid #5ba3ab; box-shadow: 0 3px 0 #8a935a; } h2 { margin-top: 28px; } h4 { margin: 12px 0 4px; }
+  .meta, .note { color: #4b6273; } .meta { margin-top: 12px; } .tables { display: flex; flex-wrap: wrap; gap: 8px 32px; }
   table { border-collapse: collapse; } th, td { padding: 2px 10px 2px 0; text-align: left; font-weight: normal; }
-  td { font-variant-numeric: tabular-nums; text-align: right; } th { color: #5c6661; }
-  img { max-width: 100%; height: auto; border: 1px solid #d9dfdb; } .problems { color: #8a4b12; }
+  td { font-variant-numeric: tabular-nums; text-align: right; } th { color: #4b6273; }
+  img { max-width: 100%; height: auto; border: 1px solid #d3dee3; } .problems { color: #8a4b12; }
   @media print { .photo { break-inside: avoid; } }
 </style></head><body>
 <h1>MIPPR summary</h1>
