@@ -75,7 +75,7 @@
           <label>Site <input name="site"></label>
           <label>Printed 100 mm line measures (mm) <input name="lineMm" type="number" step="0.1" placeholder="100"></label>
         </div>
-        <label class="files">Photos <input name="files" type="file" accept="image/*" multiple required></label>
+        <input name="files" type="file" accept="image/*" multiple hidden aria-hidden="true" tabindex="-1">
         <div class="buttons camera-buttons">
           <button type="button" id="pair-start">📱 Use my phone as the camera</button>
           <button type="button" id="cam-open">📷 Take photos with the camera</button>

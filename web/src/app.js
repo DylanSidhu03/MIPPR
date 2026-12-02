@@ -802,6 +802,7 @@ async function main() {
     /** Add photos to the form's photo list (with a note on each saying how many corners it shows). */
     const extra = new WeakMap(); // file -> where it came from ("from your phone")
     const addPhotos = async (files) => {
+      shots.querySelector(".need-photo")?.remove();
       const dt = new DataTransfer();
       for (const f of filesInput.files) dt.items.add(f);
       for (const f of files) {
@@ -908,6 +909,10 @@ async function main() {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       closeCamera();
+      if (!form.elements.files.files.length) {
+        shots.replaceChildren(Object.assign(document.createElement("li"), { className: "need-photo", textContent: "Add at least one photo first: upload them, take them with the camera, or use your phone." }));
+        return;
+      }
       await measure([...form.elements.files.files], new FormData(form));
     });
   }
