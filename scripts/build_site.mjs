@@ -49,7 +49,7 @@ writeFileSync(join(dist, "_headers"), `/*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; worker-src 'self'; img-src 'self' data: blob:; style-src 'self' https://accounts.google.com/gsi/style; connect-src 'self' data: https://accounts.google.com/gsi/ https://www.googleapis.com https://docs.google.com/forms/; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
 
 /
   Cache-Control: no-cache

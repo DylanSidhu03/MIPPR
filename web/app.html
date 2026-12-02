@@ -53,6 +53,21 @@
           <label>Printed 100 mm line measures (mm) <input name="lineMm" type="number" step="0.1" placeholder="100"></label>
         </div>
         <label class="files">Photos <input name="files" type="file" accept="image/*" multiple required></label>
+        <div class="buttons camera-buttons">
+          <button type="button" id="cam-open">📷 Take photos with the camera</button>
+          <label class="button">Use the phone's camera app <input type="file" id="cam-app" accept="image/*" capture="environment" class="visually-hidden"></label>
+        </div>
+        <div id="camera" class="camera" hidden>
+          <div class="camera-view">
+            <video playsinline muted></video>
+            <span class="corner" data-corner="0" aria-hidden="true"></span><span class="corner" data-corner="1" aria-hidden="true"></span>
+            <span class="corner" data-corner="2" aria-hidden="true"></span><span class="corner" data-corner="3" aria-hidden="true"></span>
+          </div>
+          <p id="cam-tip" class="camera-tip" aria-live="polite">Starting the camera…</p>
+          <div class="buttons"><button type="button" id="cam-shoot" class="primary" disabled>Take photo</button>
+            <button type="button" id="cam-close">Done</button></div>
+        </div>
+        <ul id="shots" class="shots" aria-live="polite"></ul>
         <div class="buttons">
           <button type="submit" id="run" disabled>Loading image tools…</button>
           <button type="button" id="send-drive" title="Upload the photos and details to your Google Drive, to measure on another device">Send to my Google Drive for later</button>

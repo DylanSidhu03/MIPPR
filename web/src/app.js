@@ -10,6 +10,7 @@ import { zip } from "./export/zip.js";
 import { drawOverlay } from "./review/screen.js";
 import { renderBatch } from "./review/batch.js";
 import { chartsHtml } from "./export/charts.js";
+import { Camera, cornersIn, framingTip } from "./capture/camera.js";
 import { apply } from "./review/corrections.js";
 import * as session from "./storage/session.js";
 import * as google from "./storage/google.js";
@@ -677,6 +678,90 @@ async function main() {
       }
     });
 
+    // ── Taking photos in the app: a live view that checks the four corner markers ──
+    const filesInput = form.elements.files, shots = $("#shots");
+    /** Add photos to the form's photo list (with a note on each saying how many corners it shows). */
+    const addPhotos = async (files) => {
+      const dt = new DataTransfer();
+      for (const f of filesInput.files) dt.items.add(f);
+      const cv = await loadOpenCV();
+      for (const f of files) {
+        dt.items.add(f);
+        let r = null;
+        try {
+          const bmp = await createImageBitmap(f);
+          r = cornersIn(cv, bmp, 1400);
+          bmp.close();
+        } catch {
+          r = null;
+        }
+        const item = document.createElement("li");
+        const ok = r?.count === 4;
+        item.className = ok ? "" : "warn";
+        item.textContent = `${f.name}: ${r ? (ok ? "all four corners ✓" : `${r.count} of 4 corners, ${r.missing.length ? `missing ${r.missing.join(", ")}` : ""}`) : "couldn't check"}`;
+        const remove = Object.assign(document.createElement("button"), { type: "button", textContent: "Remove", title: `Remove ${f.name}` });
+        remove.addEventListener("click", () => {
+          const keep = new DataTransfer();
+          for (const g of filesInput.files) if (g !== f) keep.items.add(g);
+          filesInput.files = keep.files;
+          item.remove();
+        });
+        item.append(remove);
+        shots.append(item);
+      }
+      filesInput.files = dt.files;
+    };
+    let camera = null;
+    const camPanel = $("#camera"), camTip = $("#cam-tip"), camShoot = $("#cam-shoot");
+    const closeCamera = () => {
+      camera?.close();
+      camera = null;
+      camPanel.hidden = true;
+    };
+    $("#cam-open").addEventListener("click", async () => {
+      if (!Camera.available()) {
+        camTip.textContent = "This browser can't open the camera here: use the phone's camera app instead.";
+        camPanel.hidden = false;
+        return;
+      }
+      camPanel.hidden = false;
+      camTip.textContent = "Starting the camera…";
+      try {
+        const cv = await loadOpenCV();
+        camera = new Camera(cv, camPanel.querySelector("video"), {
+          onCheck: (r) => {
+            camPanel.querySelectorAll(".corner").forEach((el, i) => el.classList.toggle("ok", r.found[i]));
+            camTip.textContent = framingTip(r);
+            camTip.classList.toggle("ok", r.count === 4);
+          },
+        });
+        await camera.open();
+        camShoot.disabled = false;
+        camPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (e) {
+        camTip.textContent = `The camera couldn't start (${e.message}). Allow camera access, or use the phone's camera app instead.`;
+        camera = null;
+      }
+    });
+    camShoot.addEventListener("click", async () => {
+      if (!camera) return;
+      camShoot.disabled = true;
+      try {
+        await addPhotos([await camera.take()]);
+      } catch (e) {
+        camTip.textContent = `The photo couldn't be taken: ${e.message}`;
+      } finally {
+        camShoot.disabled = false;
+      }
+    });
+    $("#cam-close").addEventListener("click", closeCamera);
+    $("#cam-app").addEventListener("change", async (e) => {
+      const files = [...e.target.files];
+      e.target.value = "";
+      await addPhotos(files);
+    });
+    filesInput.addEventListener("change", () => shots.replaceChildren());
+
     // Send the chosen (or taken) photos and their details to Google Drive, to measure on another device.
     $("#send-drive").addEventListener("click", async () => {
       const files = [...form.elements.files.files];
@@ -709,6 +794,7 @@ async function main() {
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      closeCamera();
       await measure([...form.elements.files.files], new FormData(form));
     });
   }
