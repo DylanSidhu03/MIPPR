@@ -22,6 +22,8 @@ This replaces the Drive spec's earlier plan (CLAUDE.md v0.6: "store data in Supa
 | **Limits** | Google Drive API quotas are generous for this use (thousands of requests per user per minute). Uploads over 5 MB use resumable uploads. | Free-tier bandwidth and request limits. |
 | **Lock-in** | Plain files (CSV, PNG, JSON) in folders: nothing to migrate. | Data in Postgres; exportable, but tied to the schema. |
 
+**Gathering what was shared:** `python training/gather_shared.py SHARED_FOLDERS... --out SNAPSHOT` turns the folders downloaded from the lab's "Shared with me" into one versioned snapshot (newest save of each photo wins), ready for `training/build_dataset.py --runs SNAPSHOT/saves`.
+
 **In short:** Drive costs nothing to run and keeps data with the people who made it, which suits a free tool for community scientists. The price is that the lab must gather shared folders itself before each retraining, and cannot query across everyone's data. If that becomes the bottleneck (v4, label contributions at scale), a central store can be added later. Drive folders of plain CSVs and PNGs migrate easily.
 
 ## What a save looks like

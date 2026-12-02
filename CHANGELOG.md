@@ -1,0 +1,36 @@
+# Changelog
+
+Versions follow `pipeline/mippr/__init__.py` and `web/src/version.js`. `main` holds the latest release; the development branch holds *Unreleased*.
+
+## Unreleased (developer version)
+
+### Review
+- **Undo** (Ctrl+Z or the Undo button) for every review decision: confirm, reject, relabel, tags, split, merge, redraw and bulk confirm.
+- **All particles**: one table across every photo of the batch, filtered by status, flag, colour, shape and photo, with **Confirm the unflagged particles shown** in one step.
+- **Gallery**: a thumbnail of every particle, cut along its current outline (also for split, merged and redrawn particles); clicking one opens it on its photo.
+- **At a glance** charts (size class, colour, shape; rejected particles left out) on the page and in `summary.html`, each with a table view.
+
+### Photos and devices
+- **Take photos in the app** with a live check of the sheet's four corner markers ("3 of 4 corners found. Missing: top right"), at the camera's full resolution where the browser allows it. The phone's camera app is still available, and every photo added is checked. The site's Permissions-Policy now allows the camera for the site itself.
+- **Session file** (`mippr-session.zip`): everything needed to reopen a review later (rows, outlines, decisions, the photos, the flattened grids and crops). Downloadable, and saved with every Save to Google Drive.
+- **Continue on another device**: *Send to my Google Drive for later* uploads photos and their sample details to `MIPPR/Inbox`; *Open from Google Drive* on another device (same Google account) lists those photos to measure, and saved sessions to reopen.
+
+### Data
+- `training/gather_shared.py`: gathers the folders people shared with the lab into one versioned snapshot (newest save of each photo wins; manifest with a sha256), ready for `training/build_dataset.py`.
+- `docs/LATER.md`: features offered and not chosen yet, as questions for the advisor.
+- `CONTRIBUTING.md` and this changelog.
+
+## 0.1.0 (December 1, 2026, on `main`)
+
+The first public version of the website (https://mippr.dgsidhu.workers.dev) and the Python pipeline.
+
+- **Printable sheets**: white grid, black grid and checkerboard, Letter and A4, each with white, grey and six colour patches, corner markers and a 100 mm line.
+- **Calibration**: marker scale and perspective, lens distortion corrected from the grid's crossings, printer scaling corrected from the paper's edges or the measured 100 mm line, white balance on the paper white, photo-quality checks.
+- **Segmentation** box by box against each box's own background; flags for several blobs in a box, touching a line, low contrast, the edge.
+- **Measurements** following ImageJ (area, perimeter, Feret, MinFeret, Circ., AR, Round, Solidity, ellipse axes) plus sub-pixel shape values, opacity, fiber length, size uncertainty and colour statistics.
+- **Classification**: 13 colour classes and rule-based shape classes (fiber, pellet, film; fragment otherwise), with confidences. Provisional until validated on labelled sheet photos.
+- **Review screen**: confirm, reject, relabel, tar-like and bundle tags, split, merge, redraw; originals kept; review order by flags.
+- **Outputs**: particles.csv, summary.csv, run.json, NOTE.txt, overlays, particle crops and an HTML summary.
+- **Website**: a main page with a built-in example, the app page, a help page, background processing, work saved in the browser and offered for resume, optional Google sign-in with Save to Google Drive and Share with the lab, a feedback box, the Moore Institute's colours.
+- **Batch tool** for the lab (`python -m mippr.cli batch`): about 3.7 s per photo.
+- Licences: MIT for code, CC BY 4.0 for contributed photos and labels.

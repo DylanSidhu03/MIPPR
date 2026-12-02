@@ -98,6 +98,12 @@ Decided after reviewing the lab's records ([LAB_DATA.md](LAB_DATA.md)); the stan
 - **Two pages:** `index.html` is the main page (what MIPPR is for, the example measured and reviewed in place without saving anything, the sheets, sign in or open the app); `app.html` measures your own photos. The sign-in carries between them for the tab (`sessionStorage`).
 - The security policy adds Google's sign-in (`accounts.google.com/gsi/`) and the Drive API (`www.googleapis.com`); the referrer policy is now `strict-origin-when-cross-origin`, so Google sees only the site's address, which its sign-in checks.
 
+### Developer version (user, December 2, 2026)
+
+- `main` holds the version the owner is happy with (fast-forwarded December 2 to the site as of December 1); new work happens on the development branch, which the live site builds from while nobody uses it.
+- Phone to computer goes through the user's own Google Drive (`MIPPR/Inbox` and session files), since the site has no server; without sign-in there is nothing to connect two devices.
+- The camera is allowed for the site itself (`Permissions-Policy: camera=(self)`), only while the user has the camera view open.
+
 ### Feedback box (user, December 1, 2026)
 
 - Feedback goes to a Google Form the project owns (answers in its Sheet), from a box on the main page and one on the app page after results. No account needed; the browser posts straight to Google Forms, so the site still has no server ([FEEDBACK.md](FEEDBACK.md)). The security policy adds `docs.google.com/forms/` to `connect-src` only.
