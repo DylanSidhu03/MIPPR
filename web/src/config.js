@@ -5,7 +5,7 @@
  * origins are the site's addresses). Empty: Google sign-in is switched off and the site says so; measuring and
  * downloading work as before.
  */
-export const GOOGLE_CLIENT_ID = "";
+export const GOOGLE_CLIENT_ID = "11161665583-h69dereb12i95arg29mq4gk283qtdiuf.apps.googleusercontent.com";
 
 /**
  * The lab's Google account. "Share with the lab" gives it read access to a saved run's Drive folder, so the lab
