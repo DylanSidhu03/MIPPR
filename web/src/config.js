@@ -11,7 +11,7 @@ export const GOOGLE_CLIENT_ID = "11161665583-h69dereb12i95arg29mq4gk283qtdiuf.ap
  * The lab's Google account. "Share with the lab" gives it read access to a saved run's Drive folder, so the lab
  * can collect contributed photos and labels. Empty: the share button is hidden.
  */
-export const LAB_SHARE_EMAIL = "";
+export const LAB_SHARE_EMAIL = "mippr.microplastics@gmail.com";
 
 /**
  * The feedback box (main page, and the app page after results) sends each message to a Google Form the project
