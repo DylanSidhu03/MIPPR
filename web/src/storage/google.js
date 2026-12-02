@@ -227,6 +227,7 @@ export async function listSaved(token) {
   const batches = new Map();
   for (const f of inboxFiles) {
     const a = f.appProperties ?? {};
+    if (a.pair) continue; // a phone used as the camera: those come in by themselves
     const key = a.batch || f.createdTime.slice(0, 16);
     if (!batches.has(key)) {
       const { order, batch, sentAt, ...details } = a;
@@ -249,4 +250,21 @@ export async function downloadFile(token, id) {
 /** Move the app's files to the Drive bin (e.g. inbox photos once measured). */
 export async function trash(token, ids) {
   for (const id of ids) await api(token, `${DRIVE}/files/${id}?fields=id`, { method: "PATCH", ...json({ trashed: true }) });
+}
+
+// ── Use my phone as the camera ──────────────────────────────────────────────────────────────────────
+// The computer shows a QR code with a random pairing code; the phone (signed in to the same Google account)
+// sends each photo to MIPPR/Inbox tagged with that code; the computer polls for photos with the code.
+
+/** A random pairing code: 10 letters and digits, without look-alikes (0/O, 1/I/L). */
+export function pairingCode() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => abc[b % abc.length]).join("");
+}
+
+/** Photos the phone has sent with this pairing code, oldest first: [{id, name, createdTime}]. */
+export async function pairedPhotos(token, code) {
+  if (!/^[A-Z0-9]{6,20}$/.test(code)) throw new Error("Not a valid pairing code.");
+  const files = await listAll(token, `appProperties has { key='pair' and value='${code}' } and trashed = false`);
+  return files.sort((a, b) => a.createdTime.localeCompare(b.createdTime));
 }

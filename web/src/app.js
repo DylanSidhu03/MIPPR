@@ -11,6 +11,7 @@ import { drawOverlay } from "./review/screen.js";
 import { renderBatch } from "./review/batch.js";
 import { chartsHtml } from "./export/charts.js";
 import { Camera, cornersIn, framingTip } from "./capture/camera.js";
+import { qrSvg } from "./qr.js";
 import { apply } from "./review/corrections.js";
 import * as session from "./storage/session.js";
 import * as google from "./storage/google.js";
@@ -154,6 +155,73 @@ function li(text, cls = "") {
   el.textContent = text;
   if (cls) el.className = cls;
   return el;
+}
+
+/**
+ * Wire a live camera: `panel` holds a <video> and four .corner marks, `tip` shows what the check found, `shoot`
+ * takes the photo. onPhoto(file) is called with each photo taken. Returns {open(), close()}.
+ */
+function liveCamera(panel, tip, shoot, onPhoto) {
+  let camera = null;
+  const close = () => {
+    camera?.close();
+    camera = null;
+    panel.hidden = true;
+    shoot.disabled = true;
+  };
+  shoot.addEventListener("click", async () => {
+    if (!camera) return;
+    shoot.disabled = true;
+    try {
+      await onPhoto(await camera.take());
+    } catch (e) {
+      tip.textContent = `The photo couldn't be taken: ${e.message}`;
+    } finally {
+      shoot.disabled = !camera;
+    }
+  });
+  return {
+    close,
+    async open() {
+      panel.hidden = false;
+      if (!Camera.available()) {
+        tip.textContent = "This browser can't open the camera here: use the phone's camera app instead.";
+        return;
+      }
+      tip.textContent = "Starting the camera…";
+      try {
+        const cv = await loadOpenCV();
+        camera?.close();
+        camera = new Camera(cv, panel.querySelector("video"), {
+          onCheck: (r) => {
+            panel.querySelectorAll(".corner").forEach((el, i) => el.classList.toggle("ok", r.found[i]));
+            tip.textContent = framingTip(r);
+            tip.classList.toggle("ok", r.count === 4);
+          },
+        });
+        await camera.open();
+        shoot.disabled = false;
+        panel.scrollIntoView({ behavior: "smooth", block: "center" });
+      } catch (e) {
+        tip.textContent = `The camera couldn't start (${e.message}). Allow camera access, or use the phone's camera app instead.`;
+        camera = null;
+      }
+    },
+  };
+}
+
+/** How many corners a photo shows, as a short note: "all four corners ✓" or "3 of 4 corners, missing top right". */
+async function cornerNote(file) {
+  try {
+    const cv = await loadOpenCV();
+    const bmp = await createImageBitmap(file);
+    const r = cornersIn(cv, bmp, 1400);
+    bmp.close();
+    return { ok: r.count === 4, text: r.count === 4 ? "all four corners ✓"
+      : `${r.count} of 4 corners${r.missing.length ? `, missing ${r.missing.join(", ")}` : ""}` };
+  } catch {
+    return { ok: false, text: "couldn't check" };
+  }
 }
 
 /** Every output file of these photos as [{path, blob}]: what the download buttons give, in one folder. */
@@ -310,6 +378,53 @@ async function main() {
     });
   }
   account.show();
+
+  // ── The phone's side of "Use my phone as the camera" (app.html?phone=CODE) ─────────────────────────
+  const phoneCode = !home && params.get("phone");
+  if (phoneCode) {
+    document.body.dataset.mode = "phone";
+    $("header h1").textContent = "Phone camera";
+    $("header h1").nextElementSibling.textContent = "Your photos go only to your own Google Drive, and from there to your computer.";
+    const sec = $("#phone"), acct = $("#ph-account"), signBtn = $("#ph-signin"), camBtn = $("#ph-cam-open"), sent = $("#ph-sent");
+    sec.hidden = false;
+    let n = 0;
+    const send = async (file) => {
+      const item = document.createElement("li");
+      item.textContent = `${file.name}: checking…`;
+      sent.prepend(item);
+      const note = await cornerNote(file);
+      item.className = note.ok ? "" : "warn";
+      item.textContent = `${file.name} (${note.text}): sending…`;
+      try {
+        const u = google.currentUser();
+        if (!u) throw new Error("signed out: sign in again");
+        await google.sendToInbox(u.token, [file], { pair: phoneCode, order: String(n++) });
+        item.textContent = `${file.name} (${note.text}): sent ✓`;
+      } catch (e) {
+        item.className = "warn";
+        item.textContent = `${file.name}: not sent (${e.message})`;
+      }
+    };
+    const cam = liveCamera($("#ph-camera"), $("#ph-tip"), $("#ph-shoot"), send);
+    const ready = () => {
+      const u = google.currentUser();
+      signBtn.hidden = Boolean(u);
+      camBtn.hidden = $("#ph-more").hidden = !u;
+      acct.textContent = !google.signInAvailable() ? "Google sign-in isn't set up on this site yet."
+        : u ? `Signed in as ${u.email || u.name}. Use the same account on your computer.` : "Sign in with the same Google account as on your computer.";
+    };
+    signBtn.addEventListener("click", async () => {
+      if (await doSignIn()) ready();
+    });
+    camBtn.addEventListener("click", () => cam.open());
+    $("#ph-app").addEventListener("change", async (e) => {
+      const files = [...e.target.files];
+      e.target.value = "";
+      for (const f of files) await send(f);
+    });
+    ready();
+    return;
+  }
 
   // ── Saving the session in this browser (app page) ─────────────────────────
   // A failure (private window, storage full or blocked) is shown once and saving stops.
@@ -681,24 +796,16 @@ async function main() {
     // ── Taking photos in the app: a live view that checks the four corner markers ──
     const filesInput = form.elements.files, shots = $("#shots");
     /** Add photos to the form's photo list (with a note on each saying how many corners it shows). */
+    const extra = new WeakMap(); // file -> where it came from ("from your phone")
     const addPhotos = async (files) => {
       const dt = new DataTransfer();
       for (const f of filesInput.files) dt.items.add(f);
-      const cv = await loadOpenCV();
       for (const f of files) {
         dt.items.add(f);
-        let r = null;
-        try {
-          const bmp = await createImageBitmap(f);
-          r = cornersIn(cv, bmp, 1400);
-          bmp.close();
-        } catch {
-          r = null;
-        }
+        const note = await cornerNote(f);
         const item = document.createElement("li");
-        const ok = r?.count === 4;
-        item.className = ok ? "" : "warn";
-        item.textContent = `${f.name}: ${r ? (ok ? "all four corners ✓" : `${r.count} of 4 corners, ${r.missing.length ? `missing ${r.missing.join(", ")}` : ""}`) : "couldn't check"}`;
+        item.className = note.ok ? "" : "warn";
+        item.textContent = `${f.name}${extra.get(f) ? ` (${extra.get(f)})` : ""}: ${note.text}`;
         const remove = Object.assign(document.createElement("button"), { type: "button", textContent: "Remove", title: `Remove ${f.name}` });
         remove.addEventListener("click", () => {
           const keep = new DataTransfer();
@@ -711,49 +818,9 @@ async function main() {
       }
       filesInput.files = dt.files;
     };
-    let camera = null;
-    const camPanel = $("#camera"), camTip = $("#cam-tip"), camShoot = $("#cam-shoot");
-    const closeCamera = () => {
-      camera?.close();
-      camera = null;
-      camPanel.hidden = true;
-    };
-    $("#cam-open").addEventListener("click", async () => {
-      if (!Camera.available()) {
-        camTip.textContent = "This browser can't open the camera here: use the phone's camera app instead.";
-        camPanel.hidden = false;
-        return;
-      }
-      camPanel.hidden = false;
-      camTip.textContent = "Starting the camera…";
-      try {
-        const cv = await loadOpenCV();
-        camera = new Camera(cv, camPanel.querySelector("video"), {
-          onCheck: (r) => {
-            camPanel.querySelectorAll(".corner").forEach((el, i) => el.classList.toggle("ok", r.found[i]));
-            camTip.textContent = framingTip(r);
-            camTip.classList.toggle("ok", r.count === 4);
-          },
-        });
-        await camera.open();
-        camShoot.disabled = false;
-        camPanel.scrollIntoView({ behavior: "smooth", block: "center" });
-      } catch (e) {
-        camTip.textContent = `The camera couldn't start (${e.message}). Allow camera access, or use the phone's camera app instead.`;
-        camera = null;
-      }
-    });
-    camShoot.addEventListener("click", async () => {
-      if (!camera) return;
-      camShoot.disabled = true;
-      try {
-        await addPhotos([await camera.take()]);
-      } catch (e) {
-        camTip.textContent = `The photo couldn't be taken: ${e.message}`;
-      } finally {
-        camShoot.disabled = false;
-      }
-    });
+    const cam = liveCamera($("#camera"), $("#cam-tip"), $("#cam-shoot"), (file) => addPhotos([file]));
+    const closeCamera = () => cam.close();
+    $("#cam-open").addEventListener("click", () => cam.open());
     $("#cam-close").addEventListener("click", closeCamera);
     $("#cam-app").addEventListener("change", async (e) => {
       const files = [...e.target.files];
@@ -761,6 +828,78 @@ async function main() {
       await addPhotos(files);
     });
     filesInput.addEventListener("change", () => shots.replaceChildren());
+
+    // ── Use my phone as the camera: a QR code; the phone's photos come in through the user's Google Drive ──
+    const pairBox = $("#pair"), pairStatus = $("#pair-status");
+    const paired = { code: null, timer: null, until: 0, seen: new Set(), idOf: new Map(), busy: false };
+    const stopPairing = () => {
+      clearTimeout(paired.timer);
+      paired.code = null;
+      pairBox.hidden = true;
+    };
+    const pollPhone = async () => {
+      if (!paired.code) return;
+      if (Date.now() > paired.until) {
+        pairStatus.textContent = "Stopped waiting after 30 minutes. Press Use my phone as the camera again to continue.";
+        paired.code = null;
+        return;
+      }
+      const u = google.currentUser();
+      if (u && !paired.busy) {
+        paired.busy = true;
+        try {
+          for (const f of await google.pairedPhotos(u.token, paired.code)) {
+            if (paired.seen.has(f.id)) continue;
+            paired.seen.add(f.id);
+            const file = new File([await google.downloadFile(u.token, f.id)], f.name, { type: "image/jpeg" });
+            paired.idOf.set(file, f.id);
+            extra.set(file, "from your phone");
+            await addPhotos([file]);
+            const n = paired.seen.size;
+            pairStatus.textContent = `${n} photo${n === 1 ? "" : "s"} received from your phone. Take more, or press Measure.`;
+          }
+        } catch (e) {
+          pairStatus.textContent = `Couldn't check for photos: ${e.message}`;
+        } finally {
+          paired.busy = false;
+        }
+      }
+      paired.timer = setTimeout(pollPhone, 3000);
+    };
+    $("#pair-start").addEventListener("click", async () => {
+      if (!google.signInAvailable()) {
+        status.replaceChildren(li("Google sign-in isn't set up on this site yet, so the phone can't send photos.", "warn"));
+        return;
+      }
+      const u = await signedIn();
+      if (!u) return;
+      stopPairing();
+      cam.close();
+      paired.code = google.pairingCode();
+      paired.until = Date.now() + 30 * 60 * 1000;
+      const link = new URL("app.html", location.href);
+      link.search = `?phone=${paired.code}`;
+      $("#pair-qr").innerHTML = qrSvg(link.href, { label: "QR code to open the phone camera page" });
+      Object.assign($("#pair-link"), { href: link.href, textContent: link.href });
+      $("#pair-account").textContent = u.email || u.name || "the one you use here";
+      pairStatus.textContent = "Waiting for photos from your phone…";
+      pairBox.hidden = false;
+      pairBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      pollPhone();
+    });
+    $("#pair-stop").addEventListener("click", stopPairing);
+    /** After measuring, photos that came from the phone leave the Drive inbox (they're in the results now). */
+    const tidyPhonePhotos = async (measured) => {
+      const ids = measured.map((f) => paired.idOf.get(f)).filter(Boolean);
+      const u = google.currentUser();
+      if (!ids.length || !u) return;
+      try {
+        await google.trash(u.token, ids);
+        for (const f of measured) paired.idOf.delete(f);
+      } catch {
+        /* they stay in the inbox; Open from Google Drive can remove them */
+      }
+    };
 
     // Send the chosen (or taken) photos and their details to Google Drive, to measure on another device.
     $("#send-drive").addEventListener("click", async () => {
@@ -795,7 +934,9 @@ async function main() {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       closeCamera();
-      await measure([...form.elements.files.files], new FormData(form));
+      const files = [...form.elements.files.files];
+      await measure(files, new FormData(form));
+      await tidyPhonePhotos(files);
     });
   }
 

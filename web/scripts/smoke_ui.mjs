@@ -92,17 +92,17 @@ const LAB = "lab@example.org";
  * Google, stood in for: the site's config gets a test client ID and lab account, Google Identity Services
  * signs in at once with a test token, and the Drive API records what is created, uploaded and shared.
  */
-async function fakeGoogle(page) {
+async function fakeGoogle(target) {
   const drive = { folders: [], uploads: [], shares: [], feedback: [] };
-  await page.route(/\/src\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "text/javascript",
+  await target.route(/\/src\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "text/javascript",
     body: `export const GOOGLE_CLIENT_ID = "test.apps.googleusercontent.com"; export const LAB_SHARE_EMAIL = "${LAB}";
       export const FEEDBACK_FORM = { action: "https://docs.google.com/forms/d/e/TEST/formResponse",
         fields: { type: "entry.1", message: "entry.2", email: "entry.3", page: "entry.4", version: "entry.5" } };` }));
-  await page.route("https://docs.google.com/forms/d/e/TEST/formResponse", (r) => {
+  await target.route("https://docs.google.com/forms/d/e/TEST/formResponse", (r) => {
     drive.feedback.push(Object.fromEntries(new URLSearchParams(r.request().postData())));
     return r.fulfill({ status: 200, body: "" });
   });
-  await page.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: `
+  await target.route("https://accounts.google.com/gsi/client", (r) => r.fulfill({ contentType: "text/javascript", body: `
     window.google = { accounts: { oauth2: {
       initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => o.callback({ access_token: "test-token", expires_in: 3599 }), 10) }),
       revoke: (t, done) => done && done() } } };` }));
@@ -122,6 +122,8 @@ async function fakeGoogle(page) {
     if (name && f.name !== name[1].replace(/\\(.)/g, "$1")) return false;
     const mime = query.match(/mimeType = '([^']*)'/);
     if (mime && f.mimeType !== mime[1]) return false;
+    const prop = query.match(/appProperties has \{ key='(\w+)' and value='([^']*)' \}/);
+    if (prop && f.appProperties?.[prop[1]] !== prop[2]) return false;
     const parents = [...query.matchAll(/'([^']+)' in parents/g)].map((m) => m[1]);
     if (parents.length && !parents.some((pid) => f.parents.includes(pid))) return false;
     return true;
@@ -129,7 +131,7 @@ async function fakeGoogle(page) {
   const meta = (f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, parents: f.parents, createdTime: f.createdTime,
     size: f.data ? String(f.data.length) : undefined, appProperties: f.appProperties,
     webViewLink: `https://drive.google.com/drive/folders/${f.id}` });
-  await page.route("https://www.googleapis.com/**", async (r) => {
+  await target.route("https://www.googleapis.com/**", async (r) => {
     const req = r.request(), url = new URL(req.url());
     assert.equal(req.headers().authorization, "Bearer test-token");
     const ok = (o) => r.fulfill({ contentType: "application/json", body: JSON.stringify(o), headers: { "access-control-allow-origin": "*" } });
@@ -174,12 +176,13 @@ const tmp = mkdtempSync(join(tmpdir(), "mippr-smoke-"));
 blankPng(join(tmp, "not_a_sheet.png"));
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1300, height: 950 }, acceptDownloads: true });
+  const context = await browser.newContext({ viewport: { width: 1300, height: 950 }, acceptDownloads: true });
+  const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   if (!process.env.SMOKE_QUERY) page.on("console", (m) => m.type() === "warning" && /Processing on the page/.test(m.text()) && errors.push(m.text()));
-  const drive = await fakeGoogle(page);
+  const drive = await fakeGoogle(page.context()); // shared by every tab, like one Google account
   await page.goto(pageUrl("app.html"));
   await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
   await page.fill("input[name=sampleId]", "S042");
@@ -196,10 +199,10 @@ try {
   await page.keyboard.press("a");
   assert.match(await page.textContent(".panel .error"), /Enter your name/);
   await page.fill("#reviewer", "Tester");
-  await page.click("h2");
+  await page.click("#review h2");
   await page.keyboard.press("a"); // confirm the first particle in the review order
   await page.selectOption('[data-relabel="color"]', "grey"); // relabel the next one
-  await page.click("h2");
+  await page.click("#review h2");
   await page.keyboard.press("x"); // and reject it
 
   await page.locator("canvas").scrollIntoViewIfNeeded();
@@ -371,7 +374,7 @@ try {
   assert.equal(await page.locator("#photo-tabs button").count(), 2);
   assert.match(await page.textContent("#saved"), /Saved in this browser/);
   assert.equal(await download("particles.csv"), before);
-  await page.click("h2");
+  await page.click("#review h2");
   await tool("s", "Drag a line");
   await page.keyboard.press("Escape");
 
@@ -398,7 +401,7 @@ try {
   await page.setInputFiles("#open-file", sessionPath);
   await page.waitForFunction(() => document.querySelectorAll("#photo-tabs button").length === 2, null, { timeout: 120000 });
   assert.equal(await download("particles.csv"), before);
-  await page.click("h2");
+  await page.click("#review h2");
   await tool("s", "Drag a line");
   await page.keyboard.press("Escape");
   await startOver();
@@ -424,6 +427,33 @@ try {
   await phone.locator("button", { hasText: "Remove from Drive" }).click();
   await phone.waitFor({ state: "detached" });
   assert.ok([...drive.files.values()].filter((f) => f.name === "quality_white_grid.png" && f.appProperties?.sampleId).every((f) => f.trashed));
+  await startOver();
+
+  // 4: Use my phone as the camera: the computer shows a QR code; a second tab plays the phone, signs in and
+  // sends a photo; it appears on the computer by itself, is measured, and then leaves the Drive inbox.
+  await page.click("#pair-start");
+  await page.waitForSelector("#pair-qr svg");
+  const phoneLink = await page.getAttribute("#pair-link", "href");
+  assert.match(phoneLink, /app\.html\?phone=[A-Z0-9]{10}$/);
+  const phonePage = await page.context().newPage();
+  phonePage.on("pageerror", (e) => errors.push(`phone: ${e.message}`));
+  await phonePage.goto(phoneLink);
+  assert.equal(await phonePage.textContent("header h1"), "Phone camera");
+  assert.equal(await phonePage.isHidden("#measure"), true);
+  await phonePage.click("#ph-signin");
+  await phonePage.waitForSelector("#ph-cam-open:not([hidden])");
+  await phonePage.setInputFiles("#ph-app", [join(fixtures, "quality_black_grid.png")]);
+  await phonePage.waitForFunction(() => /sent ✓/.test(document.querySelector("#ph-sent").textContent), null, { timeout: 120000 });
+  await phonePage.close();
+  await page.waitForFunction(() => /1 photo received/.test(document.querySelector("#pair-status").textContent), null, { timeout: 60000 });
+  assert.match(await page.textContent("#shots"), /quality_black_grid\.png \(from your phone\): all four corners ✓/);
+  await page.fill("input[name=sampleId]", "PAIRED");
+  await page.click("#run");
+  await page.waitForFunction(() => /quality_black_grid\.png: \d+ particles/.test(document.querySelector("#status").textContent), null, { timeout: 300000 });
+  const pairedFile = [...drive.files.values()].find((f) => f.appProperties?.pair);
+  for (let k = 0; k < 50 && !pairedFile.trashed; k++) await page.waitForTimeout(100);
+  assert.equal(pairedFile.trashed, true);
+  await page.click("#pair-stop");
   await startOver();
 
   // The main page: the example measures the two built-in photos and shows them in the review screen,
@@ -465,7 +495,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
     "undo, all-particles table, bulk confirm, gallery, charts, download, save to Google Drive and share (Google stood in for), " +
-    "reopen from Drive and from a session file, send from a phone and measure elsewhere, feedback, resume after a reload, start over, the main page's example, the help page");
+    "reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page");
 } finally {
   await browser.close();
   server?.close();

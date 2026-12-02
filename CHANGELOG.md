@@ -13,6 +13,7 @@ Versions follow `pipeline/mippr/__init__.py` and `web/src/version.js`. `main` ho
 ### Photos and devices
 - **Take photos in the app** with a live check of the sheet's four corner markers ("3 of 4 corners found. Missing: top right"), at the camera's full resolution where the browser allows it. The phone's camera app is still available, and every photo added is checked. The site's Permissions-Policy now allows the camera for the site itself.
 - **Session file** (`mippr-session.zip`): everything needed to reopen a review later (rows, outlines, decisions, the photos, the flattened grids and crops). Downloadable, and saved with every Save to Google Drive.
+- **Use my phone as the camera**: the computer shows a QR code; the phone (same Google account) takes the photos with the live corner check, and each one appears on the computer by itself within seconds, through the user's own Drive, and leaves the Drive inbox once measured. The QR code is drawn by the site's own encoder (`web/src/qr.js`), checked against OpenCV's QR reader.
 - **Continue on another device**: *Send to my Google Drive for later* uploads photos and their sample details to `MIPPR/Inbox`; *Open from Google Drive* on another device (same Google account) lists those photos to measure, and saved sessions to reopen.
 
 ### Data

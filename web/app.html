@@ -24,6 +24,30 @@
       <div class="buttons"><button id="resume-yes" class="primary">Resume</button><button id="resume-no">Discard it</button></div>
     </div>
 
+    <section id="phone" hidden>
+      <h2>Your phone is the camera</h2>
+      <p>Photos you take here go to your computer by themselves, through your own Google Drive. Use the same Google account
+        as on the computer, and keep this page open until each photo says <strong>sent</strong>.</p>
+      <p id="ph-account" class="hint"></p>
+      <div class="buttons">
+        <button type="button" id="ph-signin" class="primary" hidden>Sign in with Google</button>
+        <button type="button" id="ph-cam-open" class="primary" hidden>📷 Start the camera</button>
+      </div>
+      <div id="ph-camera" class="camera" hidden>
+        <div class="camera-view">
+          <video playsinline muted></video>
+          <span class="corner" data-corner="0" aria-hidden="true"></span><span class="corner" data-corner="1" aria-hidden="true"></span>
+          <span class="corner" data-corner="2" aria-hidden="true"></span><span class="corner" data-corner="3" aria-hidden="true"></span>
+        </div>
+        <p id="ph-tip" class="camera-tip" aria-live="polite">Starting the camera…</p>
+        <div class="buttons"><button type="button" id="ph-shoot" class="primary" disabled>Take photo</button></div>
+      </div>
+      <div class="buttons" id="ph-more" hidden>
+        <label class="button">Use the phone's camera app instead <input type="file" id="ph-app" accept="image/*" capture="environment" multiple class="visually-hidden"></label>
+      </div>
+      <ul id="ph-sent" class="shots" aria-live="polite"></ul>
+    </section>
+
     <section id="open">
       <h2>Pick up where you left off</h2>
       <p class="hint">Open a session file you downloaded earlier, or, signed in, what you saved or sent to your Google Drive from
@@ -54,8 +78,22 @@
         </div>
         <label class="files">Photos <input name="files" type="file" accept="image/*" multiple required></label>
         <div class="buttons camera-buttons">
+          <button type="button" id="pair-start">📱 Use my phone as the camera</button>
           <button type="button" id="cam-open">📷 Take photos with the camera</button>
           <label class="button">Use the phone's camera app <input type="file" id="cam-app" accept="image/*" capture="environment" class="visually-hidden"></label>
+        </div>
+        <div id="pair" class="pair" hidden>
+          <div id="pair-qr" class="pair-qr"></div>
+          <div class="pair-steps">
+            <h3>Scan this with your phone</h3>
+            <ol>
+              <li>Point your phone's camera at the code and open the link (or type it: <a id="pair-link" target="_blank" rel="noopener"></a>).</li>
+              <li>Sign in with the same Google account: <strong id="pair-account"></strong>.</li>
+              <li>Take the photos. Each one appears here by itself, checked for the four corners.</li>
+            </ol>
+            <p id="pair-status" class="pair-status" aria-live="polite">Waiting for photos from your phone…</p>
+            <div class="buttons"><button type="button" id="pair-stop">Stop</button></div>
+          </div>
         </div>
         <div id="camera" class="camera" hidden>
           <div class="camera-view">
