@@ -186,7 +186,7 @@ function liveCamera(panel, tip, shoot, onPhoto) {
     async open() {
       panel.hidden = false;
       if (!Camera.available()) {
-        tip.textContent = "This browser can't open the camera here: use the phone's camera app instead.";
+        tip.textContent = "This browser can't open the camera here: use the camera app or upload the photos instead.";
         return;
       }
       tip.textContent = "Starting the camera…";
@@ -204,7 +204,7 @@ function liveCamera(panel, tip, shoot, onPhoto) {
         shoot.disabled = false;
         panel.scrollIntoView({ behavior: "smooth", block: "center" });
       } catch (e) {
-        tip.textContent = `The camera couldn't start (${e.message}). Allow camera access, or use the phone's camera app instead.`;
+        tip.textContent = `The camera couldn't start (${e.message}). Allow camera access, or use the camera app or upload the photos instead.`;
         camera = null;
       }
     },
@@ -826,7 +826,7 @@ async function main() {
     const closeCamera = () => cam.close();
     $("#cam-open").addEventListener("click", () => cam.open());
     $("#cam-close").addEventListener("click", closeCamera);
-    $("#cam-app").addEventListener("change", async (e) => {
+    $("#upload-photos").addEventListener("change", async (e) => {
       const files = [...e.target.files];
       e.target.value = "";
       await addPhotos(files);
