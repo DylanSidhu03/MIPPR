@@ -10,7 +10,9 @@ Inputs:
   and its per-photo file) is kept once, preferring the reviewed copy.
 - Labels come from two places:
   - reviewed rows: `review_status` confirmed or corrected; the label is `morphology_label` (which
-    holds the corrected value), the labeller `reviewed_by` / `reviewer_role`.
+    holds the corrected value), the labeller `reviewed_by` / `reviewer_role`. A reviewed row counts as
+    checked for its colour too (decided December 2, 2026): its `color_label` goes in the manifest's
+    `color_label` column (and the rules' original in `color_rule_label`). Reviewers choose their own role.
   - `--labels`: box-label sheets like validation/templates/advisor_labels.csv (photo, sheet, box,
     morphology, ..., labeller), joined to the run rows by photo (`photo_file`, its stem, or
     `picture_label`) and box (the `particle_id` without its -1, -2 blob number). Their role is
@@ -55,6 +57,7 @@ ROLE_WEIGHT = {"expert": 1.0, "community": 0.5}  # community labels vary more (t
 REVIEWED = ("confirmed", "corrected")
 MANIFEST_COLUMNS = (["crop", "label", "split", "sample_id", "particle_ref", "image_id", "photo_file", "particle_id",
                      "background_type", "source", "labeller", "labeller_role", "weight", "rule_label",
+                     "color_label", "color_rule_label",
                      "morphology_source", "outline_edited", "derived_from", "crop_sha1", "run_file"]
                     + [name for name, _ in FEATURES])
 
@@ -267,6 +270,10 @@ def build(run_dirs, out_dir, label_files=(), gold=None, keep_splits=None, fracti
              "background_type": r.get("background_type", ""), "source": c["source"], "labeller": c["labeller"],
              "labeller_role": c["role"], "weight": ROLE_WEIGHT.get(c["role"], 0.5),
              "rule_label": r.get("morphology_label_original") or r.get("morphology_label", ""),
+             # A reviewed particle counts as checked for its colour too (user, December 2, 2026), so the reviewed
+             # colour travels with it, for fitting the colour rules; empty when the row wasn't reviewed.
+             "color_label": r.get("color_label", "") if r.get("review_status") in REVIEWED else "",
+             "color_rule_label": r.get("color_label_original") or r.get("color_label", ""),
              "morphology_source": r.get("morphology_source", ""), "outline_edited": r.get("outline_edited", ""),
              "derived_from": r.get("derived_from", ""),
              "crop_sha1": hashlib.sha1(src.read_bytes()).hexdigest(), "run_file": r["_run_file"]}

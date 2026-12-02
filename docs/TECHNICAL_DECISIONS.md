@@ -98,6 +98,12 @@ Decided after reviewing the lab's records ([LAB_DATA.md](LAB_DATA.md)); the stan
 - **Two pages:** `index.html` is the main page (what MIPPR is for, the example measured and reviewed in place without saving anything, the sheets, sign in or open the app); `app.html` measures your own photos. The sign-in carries between them for the tab (`sessionStorage`).
 - The security policy adds Google's sign-in (`accounts.google.com/gsi/`) and the Drive API (`www.googleapis.com`); the referrer policy is now `strict-origin-when-cross-origin`, so Google sees only the site's address, which its sign-in checks.
 
+### Labels from review (user, December 2, 2026)
+
+- A reviewed particle (confirmed or corrected) counts as a checked label for **both** its shape and its colour, even when the reviewer only changed one of them. `training/build_dataset.py` writes the reviewed colour next to the shape label.
+- Reviewers **choose their own role** (expert or community); it isn't checked. The role is recorded with every decision and weights labels in training.
+- `CLAUDE.md` in Drive updated to spec v0.7 at the owner's request (the old v0.6 file is in Drive's bin).
+
 ### Developer version (user, December 2, 2026)
 
 - `main` holds the version the owner is happy with (fast-forwarded December 2 to the site as of December 1); new work happens on the development branch, which the live site builds from while nobody uses it.

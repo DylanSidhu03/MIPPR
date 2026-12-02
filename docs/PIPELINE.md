@@ -289,7 +289,7 @@ Folder: `web/src/storage/` (`google.js`: sign-in and Drive; `session.js`: work i
 - [x] Optional Google sign-in (Google Identity Services, `drive.file` scope: the app sees only files it made), **Save to Google Drive** and **Share with the lab** (read access to that folder for the lab's account, after the user agrees to CC BY 4.0) on the app page (`web/src/storage/google.js`, December 1). The browser test stands in for Google and checks every file and the share.
 - [ ] Create the Google Cloud project and OAuth client ID, and set `GOOGLE_CLIENT_ID` and `LAB_SHARE_EMAIL` in `web/src/config.js` (the project owner; steps in STORAGE.md). Until then the site says sign-in isn't set up.
 - [x] Gather the folders shared with the lab into one versioned snapshot for each retraining and for publishing (`training/gather_shared.py`, December 2): newest save of each photo wins; `saves/` feeds `training/build_dataset.py --runs`; manifest with per-save counts, missing files and a sha256
-- [ ] Decide how reviewer roles are trusted: today the role (expert or community) is chosen by the user, not checked
+- [x] Decide how reviewer roles are trusted: reviewers choose their own role, expert or community (user, December 2); it is recorded with each decision and weights the label in training (expert 1.0, community 0.5)
 - [ ] Set a data retention policy for the lab's shared folders
 - [ ] Agree the consent terms for contributed photos and labels (open question 9). The licence is decided: CC BY 4.0; the share box's wording is provisional
 - [ ] Publish the labeled dataset or a sample, with a data card (e.g. on Zenodo for a citable DOI per version)

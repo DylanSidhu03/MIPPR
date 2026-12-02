@@ -17,7 +17,7 @@ def _row(sample, photo_n, box, **kw):
     r.update({"sample_id": sample, "picture_label": label, "image_id": f"{sample.lower()}{photo_n}-abcd1234",
               "photo_file": f"{sample.lower()}_{photo_n}.jpg", "particle_id": box, "particle_ref": f"{label}-{box}",
               "crop_file": f"crops/{label}-{box}.png", "background_type": "white_grid", "review_status": "auto",
-              "morphology_label": "fragment", "morphology_source": "rule", "aspect_ratio": "1.3", "feret_ratio": "1.5",
+              "morphology_label": "fragment", "morphology_source": "rule", "color_label": "blue", "aspect_ratio": "1.3", "feret_ratio": "1.5",
               "circularity": "0.8", "roundness": "0.7", "solidity": "0.9", "solidity_subpixel": "0.95",
               "opacity": "0.9", "length_mm": "2.0", "width_mm": "1.4", "area_mm2": "2.1"})
     r.update(kw)
@@ -101,6 +101,9 @@ def test_labels_sources_and_skips(runs):
     # review labels; a box-label sheet wins over a review of the same role, an expert over a community reviewer
     assert m["S1-P01-A2"]["label"] == "rubbery_fragment" and m["S1-P01-A2"]["labeller_role"] == "community"
     assert m["S1-P01-A2"]["weight"] == "0.5" and m["S1-P01-A2"]["rule_label"] == "fragment"
+    # a reviewed particle counts for its colour too; an unreviewed one (labelled only by a box-label sheet) doesn't
+    assert m["S1-P01-A2"]["color_label"] == m["S1-P01-A2"]["color_rule_label"]
+    assert m["S1-P01-A4"]["color_label"] == ""
     assert m["S3-P01-A1"]["label"] == "pellet"
     assert m["S1-P01-A4"]["label"] == "foam" and m["S1-P01-A4"]["source"] == "labels:advisor_labels.csv"
     assert m["S2-P01-A1"]["label"] == "rubbery_fragment"

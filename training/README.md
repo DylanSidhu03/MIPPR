@@ -71,7 +71,7 @@ python training/gate.py --candidate models/candidate/morphology.onnx --current m
 
 Labels for step 1 come from:
 
-- **Reviewed rows:** `review_status` confirmed or corrected; the label is `morphology_label` (the corrected value), the labeller `reviewed_by` and `reviewer_role`. A confirmed row counts as the reviewer accepting its morphology label.
+- **Reviewed rows:** `review_status` confirmed or corrected; the label is `morphology_label` (the corrected value), the labeller `reviewed_by` and `reviewer_role`. A confirmed row counts as the reviewer accepting its morphology label **and its colour label** (user, December 2, 2026): the reviewed colour is in the manifest's `color_label` column, the rules' original in `color_rule_label`. Reviewers choose their own role (expert or community).
 - **Box-label sheets** (`validation/templates/advisor_labels.csv`): joined to the run's rows by photo (`photo_file`, its stem, or `picture_label`) and box. The lab's names are mapped as in validation (`lab_sheets.lab_shape`: Fibers → fiber, Sphere → pellet, ...). `--labels-role` says whether they are expert (default) or community.
 
 Rejected rows are left out, so the originals replaced by a split or merge never train; the new rows are used once they have a crop. Two experts who disagree leave the particle out. A box with several kept blobs is left out of the box-label join, since it is unclear which one the label means. `manifest.json` counts everything left out and why.
