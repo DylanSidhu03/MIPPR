@@ -24,9 +24,23 @@
       <div class="buttons"><button id="resume-yes" class="primary">Resume</button><button id="resume-no">Discard it</button></div>
     </div>
 
+    <section id="open">
+      <h2>Pick up where you left off</h2>
+      <p class="hint">Open a session file you downloaded earlier, or, signed in, what you saved or sent to your Google Drive from
+        another device, such as photos taken on your phone.</p>
+      <div class="buttons">
+        <label class="button">Open a session file <input type="file" id="open-file" accept=".zip,application/zip" class="visually-hidden"></label>
+        <button id="open-drive">Open from Google Drive</button>
+      </div>
+      <p id="open-status" class="hint" aria-live="polite"></p>
+      <div id="drive-list" hidden></div>
+    </section>
+
     <section id="measure">
       <h2>1. Measure photos</h2>
-      <p class="hint">Photos must be taken on a printed MIPPR sheet: <a href="index.html#sheets">download the sheets</a>.</p>
+      <p class="hint">Photos must be taken on a printed MIPPR sheet: <a href="index.html#sheets">download the sheets</a>.
+        On a phone? Take the photos here, then <strong>Send to my Google Drive for later</strong> and measure them on a computer
+        signed in to the same Google account.</p>
       <form id="measure-form">
         <div class="fields">
           <label>Sample ID <input name="sampleId" required placeholder="S042"></label>
@@ -41,6 +55,7 @@
         <label class="files">Photos <input name="files" type="file" accept="image/*" multiple required></label>
         <div class="buttons">
           <button type="submit" id="run" disabled>Loading image tools…</button>
+          <button type="button" id="send-drive" title="Upload the photos and details to your Google Drive, to measure on another device">Send to my Google Drive for later</button>
         </div>
       </form>
       <ol id="status" aria-live="polite"></ol>
@@ -50,14 +65,24 @@
       <h2>2. Check the results</h2>
       <p class="hint">Particles the app is unsure about come first. Click a particle, or use the keys:
         <kbd>A</kbd> confirm, <kbd>X</kbd> reject, <kbd>N</kbd>/<kbd>P</kbd> next/previous, <kbd>C</kbd> colour,
-        <kbd>M</kbd> shape, <kbd>T</kbd> tar-like, <kbd>B</kbd> fiber bundle.</p>
+        <kbd>M</kbd> shape, <kbd>T</kbd> tar-like, <kbd>B</kbd> fiber bundle, <kbd>Ctrl Z</kbd> undo.
+        <em>All particles</em> and <em>Gallery</em> show every photo at once.</p>
       <div class="fields">
         <label>Your name <input id="reviewer" autocomplete="name"></label>
         <label>Role <select id="role"><option value="expert">expert</option><option value="community">community</option></select></label>
       </div>
       <p id="saved" class="hint" aria-live="polite"></p>
+      <div class="review-bar">
+        <div class="views" role="group" aria-label="View">
+          <button data-view="photo" aria-pressed="true">Photo by photo</button>
+          <button data-view="table" aria-pressed="false">All particles</button>
+          <button data-view="gallery" aria-pressed="false">Gallery</button>
+        </div>
+        <button id="undo" disabled title="Undo the last change (Ctrl+Z)">↶ Undo <kbd>Ctrl Z</kbd></button>
+      </div>
       <nav id="photo-tabs"></nav>
       <div id="review-area"></div>
+      <div id="batch-area" hidden></div>
     </section>
 
     <section id="export" hidden>
@@ -65,6 +90,10 @@
       <p>One row per particle (<code>particles.csv</code>) and one per sample (<code>summary.csv</code>), as defined in the
         project's output dictionary. Rejected particles stay in particles.csv and are left out of the summary. Each row's
         <code>crop_file</code> names its picture in the crops zip; the overlays and the HTML summary show every particle outlined.</p>
+      <div id="glance">
+        <h3>At a glance</h3>
+        <div id="charts"></div>
+      </div>
       <div class="buttons">
         <button data-download="particles.csv">particles.csv</button>
         <button data-download="summary.csv">summary.csv</button>
@@ -73,6 +102,7 @@
         <button data-download="crops.zip">Particle crops (zip)</button>
         <button data-download="overlays.zip">Overlay images (zip)</button>
         <button data-download="summary.html">Summary (HTML)</button>
+        <button data-download="mippr-session.zip" title="Everything needed to reopen this review later or on another computer">Session file (to reopen later)</button>
       </div>
       <div id="drive" class="drive">
         <h3>Save to Google Drive</h3>

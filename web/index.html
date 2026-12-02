@@ -51,14 +51,24 @@
       <h2>The example's results</h2>
       <p class="hint">This is the review screen you'd use on your own photos. Particles the app is unsure about come first. Click a particle, or use the keys:
         <kbd>A</kbd> confirm, <kbd>X</kbd> reject, <kbd>N</kbd>/<kbd>P</kbd> next/previous, <kbd>C</kbd> colour,
-        <kbd>M</kbd> shape, <kbd>T</kbd> tar-like, <kbd>B</kbd> fiber bundle.</p>
+        <kbd>M</kbd> shape, <kbd>T</kbd> tar-like, <kbd>B</kbd> fiber bundle, <kbd>Ctrl Z</kbd> undo.
+        <em>All particles</em> and <em>Gallery</em> show every photo at once.</p>
       <div class="fields">
         <label>Your name <input id="reviewer" autocomplete="name"></label>
         <label>Role <select id="role"><option value="expert">expert</option><option value="community">community</option></select></label>
       </div>
       <p id="saved" class="hint" aria-live="polite"></p>
+      <div class="review-bar">
+        <div class="views" role="group" aria-label="View">
+          <button data-view="photo" aria-pressed="true">Photo by photo</button>
+          <button data-view="table" aria-pressed="false">All particles</button>
+          <button data-view="gallery" aria-pressed="false">Gallery</button>
+        </div>
+        <button id="undo" disabled title="Undo the last change (Ctrl+Z)">↶ Undo <kbd>Ctrl Z</kbd></button>
+      </div>
       <nav id="photo-tabs"></nav>
       <div id="review-area"></div>
+      <div id="batch-area" hidden></div>
     </section>
 
     <section id="export" hidden>
@@ -66,6 +76,10 @@
       <p>One row per particle (<code>particles.csv</code>) and one per sample (<code>summary.csv</code>), as defined in the
         project's output dictionary. Rejected particles stay in particles.csv and are left out of the summary. Each row's
         <code>crop_file</code> names its picture in the crops zip; the overlays and the HTML summary show every particle outlined.</p>
+      <div id="glance">
+        <h3>At a glance</h3>
+        <div id="charts"></div>
+      </div>
       <div class="buttons">
         <button data-download="particles.csv">particles.csv</button>
         <button data-download="summary.csv">summary.csv</button>

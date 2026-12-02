@@ -72,3 +72,31 @@ export function zip(files, date = new Date()) {
   for (const p of all) out.set(p, o), (o += p.length);
   return out;
 }
+
+/**
+ * Read a ZIP made by zip() (stored, no compression): {name: Uint8Array}. Throws on compressed entries, so a
+ * re-zipped session file gets a clear message instead of garbage.
+ */
+export function unzip(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("This is not a ZIP file.");
+  const n = view.getUint16(end + 10, true);
+  let p = view.getUint32(end + 16, true);
+  const dec = new TextDecoder();
+  const out = {};
+  for (let i = 0; i < n; i++) {
+    if (view.getUint32(p, true) !== 0x02014b50) throw new Error("The ZIP file is damaged.");
+    const method = view.getUint16(p + 10, true);
+    const size = view.getUint32(p + 20, true);
+    const nameLen = view.getUint16(p + 28, true), extraLen = view.getUint16(p + 30, true), commentLen = view.getUint16(p + 32, true);
+    const local = view.getUint32(p + 42, true);
+    const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+    if (method !== 0) throw new Error(`${name} is compressed: open the session file exactly as MIPPR saved it, not re-zipped.`);
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    out[name] = bytes.subarray(start, start + size);
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}

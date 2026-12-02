@@ -122,9 +122,9 @@ export async function folder(token, name, parent = null, { reuse = false } = {})
   return api(token, `${DRIVE}/files?fields=id,webViewLink`, { method: "POST", ...json({ name, mimeType: FOLDER, ...(parent ? { parents: [parent] } : {}) }) });
 }
 
-/** Upload one file (a Blob) into `parent`. */
-export async function upload(token, name, blob, parent) {
-  const meta = { name, parents: [parent] };
+/** Upload one file (a Blob) into `parent`; `appProperties` (strings) travel with it, readable by this app. */
+export async function upload(token, name, blob, parent, appProperties = null) {
+  const meta = { name, parents: [parent], ...(appProperties ? { appProperties } : {}) };
   const type = blob.type || "application/octet-stream";
   if (blob.size <= SIMPLE_MAX) {
     const b = `mippr${Math.random().toString(36).slice(2)}`;
@@ -174,4 +174,79 @@ export function shareWithLab(token, folderId, message = "") {
   const q = `sendNotificationEmail=true&emailMessage=${encodeURIComponent(message)}&fields=id`;
   return api(token, `${DRIVE}/files/${folderId}/permissions?${q}`, { method: "POST",
     ...json({ type: "user", role: "reader", emailAddress: LAB_SHARE_EMAIL }) });
+}
+
+// ── Continue on another device ──────────────────────────────────────────────────────────────────────
+// A phone (or any device) can send its photos to MIPPR/Inbox in the user's Drive, with the sample details as
+// appProperties; another device signed in to the same Google account lists and measures them there. Saved
+// runs carry a session file, so a review can be reopened anywhere.
+
+const q = (s) => encodeURIComponent(s);
+const LIST = "files(id,name,mimeType,createdTime,size,parents,appProperties)";
+
+async function listAll(token, query) {
+  const out = [];
+  let page = "";
+  do {
+    const r = await api(token, `${DRIVE}/files?q=${q(query)}&fields=nextPageToken,${LIST}&pageSize=200&spaces=drive${page ? `&pageToken=${page}` : ""}`);
+    out.push(...(r.files ?? []));
+    page = r.nextPageToken || "";
+  } while (page);
+  return out;
+}
+
+/** Send photos to MIPPR/Inbox. `details` (sample ID, first photo number, date, ...) go with each photo. */
+export async function sendToInbox(token, files, details, onProgress = () => {}) {
+  const root = await folder(token, "MIPPR", null, { reuse: true });
+  const inbox = await folder(token, "Inbox", root.id, { reuse: true });
+  const sentAt = new Date().toISOString();
+  const batch = `${Date.now()}`;
+  let done = 0;
+  for (const [i, f] of files.entries()) {
+    const props = Object.fromEntries(Object.entries({ ...details, order: String(i), batch, sentAt })
+      .filter(([, v]) => v !== "" && v != null).map(([k, v]) => [k, String(v).slice(0, 100)]));
+    await upload(token, f.name, f, inbox.id, props);
+    onProgress(++done, files.length);
+  }
+}
+
+/**
+ * What another device left in Drive: {inbox: [{batch, sentAt, details, files: [{id, name, size}]}],
+ * sessions: [{id, folder, savedAt}]}, newest first.
+ */
+export async function listSaved(token) {
+  const folders = await listAll(token, `mimeType = '${FOLDER}' and trashed = false`);
+  const name = new Map(folders.map((f) => [f.id, f.name]));
+  const inboxIds = new Set(folders.filter((f) => f.name === "Inbox").map((f) => f.id));
+  const sessions = (await listAll(token, "name = 'mippr-session.zip' and trashed = false"))
+    .map((f) => ({ id: f.id, folder: name.get(f.parents?.[0]) || "MIPPR", savedAt: f.createdTime, size: Number(f.size || 0) }))
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  const inboxFiles = inboxIds.size
+    ? (await listAll(token, `(${[...inboxIds].map((id) => `'${id}' in parents`).join(" or ")}) and trashed = false`))
+    : [];
+  const batches = new Map();
+  for (const f of inboxFiles) {
+    const a = f.appProperties ?? {};
+    const key = a.batch || f.createdTime.slice(0, 16);
+    if (!batches.has(key)) {
+      const { order, batch, sentAt, ...details } = a;
+      batches.set(key, { batch: key, sentAt: sentAt || f.createdTime, details, files: [] });
+    }
+    batches.get(key).files.push({ id: f.id, name: f.name, size: Number(f.size || 0), order: Number(a.order ?? 0) });
+  }
+  const inbox = [...batches.values()].map((b) => ({ ...b, files: b.files.sort((x, y) => x.order - y.order) }))
+    .sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  return { inbox, sessions };
+}
+
+/** Download one of the app's files from Drive as a Blob. */
+export async function downloadFile(token, id) {
+  const r = await fetch(`${DRIVE}/files/${id}?alt=media`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(`Google Drive: could not download a file (${r.status}).`);
+  return r.blob();
+}
+
+/** Move the app's files to the Drive bin (e.g. inbox photos once measured). */
+export async function trash(token, ids) {
+  for (const id of ids) await api(token, `${DRIVE}/files/${id}?fields=id`, { method: "PATCH", ...json({ trashed: true }) });
 }

@@ -6,6 +6,8 @@
 // (which photos, in order, and when last saved). Every call may fail (private window, storage blocked or
 // full); callers catch and tell the user, and the app works without it.
 
+import { unzip, zip } from "../export/zip.js";
+
 const DB = "mippr-session", VERSION = 1;
 
 function open() {
@@ -110,4 +112,55 @@ export async function clear() {
     e.clear();
     m.clear();
   });
+}
+
+// ── Session files: the same session as one ZIP, to reopen later or on another computer ─────────────────
+// mippr-session.zip holds session.json (rows, outlines, decisions, run details) plus, per photo, the
+// original photo (for the outline tools), the flattened grid and the crops as PNG. Downloaded from the app,
+// and saved with every Save to Google Drive.
+
+export const SESSION_FILE = "mippr-session.zip";
+const FORMAT = "mippr-session-1";
+const bytesOf = async (blob) => new Uint8Array(await blob.arrayBuffer());
+const safe = (s) => String(s).replace(/[^\w.-]+/g, "_");
+
+/** The photos (as the review screen holds them) as a session file's bytes. */
+export async function toArchive(photos) {
+  const files = [];
+  const entries = [];
+  for (const [i, p] of photos.entries()) {
+    const dir = `photos/${String(i + 1).padStart(3, "0")}`;
+    const crops = [];
+    for (const [k, c] of p.crops.entries()) {
+      const name = `${dir}/crops/${k}.png`;
+      files.push({ name, data: await bytesOf(await pngBlob(c)) });
+      crops.push({ ...c, rgba: undefined, png: name });
+    }
+    files.push({ name: `${dir}/grid.png`, data: await bytesOf(await pngBlob(p.display)) });
+    const photoName = p.file ? `${dir}/${safe(p.name)}` : null;
+    if (p.file) files.push({ name: photoName, data: await bytesOf(p.file) });
+    entries.push({ key: p.key, name: p.name, lineMm: p.lineMm ?? null, run: p.run, problems: p.problems, quality: p.quality,
+      rows: p.rows, outlines: p.outlines, decisions: p.decisions ?? [], grid: `${dir}/grid.png`, photo: photoName,
+      photoType: p.file?.type || "", crops });
+  }
+  const meta = { format: FORMAT, savedAt: new Date().toISOString(), photos: entries };
+  files.unshift({ name: "session.json", data: new TextEncoder().encode(JSON.stringify(meta)) });
+  return zip(files);
+}
+
+/** A session file's bytes -> photos ready for the review screen. */
+export async function fromArchive(bytes) {
+  const files = unzip(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+  if (!files["session.json"]) throw new Error("This ZIP is not a MIPPR session file (no session.json).");
+  const meta = JSON.parse(new TextDecoder().decode(files["session.json"]));
+  if (meta.format !== FORMAT) throw new Error("This session file is from a different MIPPR version.");
+  const blob = (name, type = "image/png") => new Blob([files[name]], { type });
+  const photos = [];
+  for (const e of meta.photos) {
+    const crops = await Promise.all(e.crops.map(async ({ png, ...c }) => ({ ...c, ...(await pixels(blob(png))) })));
+    const file = e.photo && files[e.photo] ? new File([files[e.photo]], e.name, { type: e.photoType || "image/jpeg" }) : null;
+    photos.push({ key: e.key, name: e.name, lineMm: e.lineMm, run: e.run, problems: e.problems, quality: e.quality,
+      rows: e.rows, outlines: e.outlines, decisions: e.decisions, file, display: await pixels(blob(e.grid)), crops });
+  }
+  return photos;
 }

@@ -2,6 +2,7 @@
 // size class, review progress and flags; per photo: its scale, quality problems and the overlay image.
 // Built from the same rows as particles.csv and summary.csv (buildSummary), so the numbers agree.
 import { NOTE, buildSummary } from "./csv.js";
+import { CHART_CSS, chartsHtml } from "./charts.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const label = (k) => k.replace(/^count_(color_|size_)?/, "").replace(/^n_flag_/, "").replaceAll("_", " ");
@@ -54,11 +55,14 @@ export function summaryHtml(photos, { generatedAt = new Date().toISOString(), ap
   table { border-collapse: collapse; } th, td { padding: 2px 10px 2px 0; text-align: left; font-weight: normal; }
   td { font-variant-numeric: tabular-nums; text-align: right; } th { color: #4b6273; }
   img { max-width: 100%; height: auto; border: 1px solid #d3dee3; } .problems { color: #8a4b12; }
-  @media print { .photo { break-inside: avoid; } }
+  ${CHART_CSS}
+  @media print { .photo, .chart { break-inside: avoid; } }
 </style></head><body>
 <h1>MIPPR summary</h1>
 <p class="meta">${esc(photos.length)} photo(s) · ${esc(rows.length)} particles · made ${esc(generatedAt.slice(0, 16).replace("T", " "))} UTC${appVersion ? ` · app ${esc(appVersion)}` : ""}</p>
 <p class="note">${esc(NOTE)} Rejected particles are left out of the counts. Colour and shape rules are provisional.</p>
+<h2>At a glance</h2>
+${chartsHtml(rows)}
 ${samples}
 <h2>Photos</h2>
 ${perPhoto}

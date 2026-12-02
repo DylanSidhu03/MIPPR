@@ -74,10 +74,11 @@ export function drawOverlay(ctx, base, photo, { selected = null } = {}) {
 export class ReviewScreen {
   /**
    * photo: {name, rows, display: {width, height, rgba}, outlines} (rows and outlines in the same order);
-   * getReviewer(): {reviewer, role}; onChange(): called after every decision.
+   * getReviewer(): {reviewer, role}; onChange(): called after every decision; onRecord(snapshot, label): called
+   * with the photo's state from just before each decision, so it can be undone (app.js keeps the history).
    */
-  constructor(container, photo, { getReviewer, onChange }) {
-    Object.assign(this, { container, photo, getReviewer, onChange, selected: null, message: "", mode: null, path: null });
+  constructor(container, photo, { getReviewer, onChange, onRecord }) {
+    Object.assign(this, { container, photo, getReviewer, onChange, onRecord, selected: null, message: "", mode: null, path: null });
     this.context = photo.context ?? null; // context.js: needed to measure edited outlines
     const { width, height, rgba } = photo.display;
     this.base = document.createElement("canvas");
@@ -86,6 +87,18 @@ export class ReviewScreen {
     this.build();
     this.selected = this.queue()[0] ?? null;
     this.render();
+  }
+
+  /** The photo's review state now, to restore on undo (rows are replaced, never changed in place). */
+  snapshot() {
+    return { photo: this.photo, rows: this.photo.rows.slice(), outlines: this.photo.outlines.slice(),
+      decisions: (this.photo.decisions ??= []).length, selected: this.selected };
+  }
+
+  /** Select the particle with this particle_ref, if it is on this photo. */
+  selectRef(ref) {
+    const i = this.photo.rows.findIndex((r) => r.particle_ref === ref);
+    if (i >= 0) this.select(i);
   }
 
   queue() {
@@ -247,6 +260,7 @@ export class ReviewScreen {
       this.message = e.message === "A decision needs a reviewer." ? "Enter your name above first." : e.message;
       return this.renderPanel();
     }
+    const snap = this.snapshot();
     const byRef = new Map(this.photo.rows.map((r, i) => [r.particle_ref, this.photo.outlines[i]]));
     const fresh = [...newOutlines];
     this.photo.outlines = rows.map((r) => byRef.get(r.particle_ref) ?? fresh.shift());
@@ -255,6 +269,7 @@ export class ReviewScreen {
     this.mode = null;
     this.message = "";
     this.selected = rows.findIndex((r) => !byRef.has(r.particle_ref));
+    this.onRecord?.(snap, `${partial.action} ${row.particle_id}`);
     this.onChange?.();
     this.render();
   }
@@ -333,6 +348,7 @@ export class ReviewScreen {
   }
 
   render() {
+    if (this.selected !== null && this.selected >= this.photo.rows.length) this.selected = this.photo.rows.length ? 0 : null;
     this.draw();
     this.renderPanel();
     this.renderTable();
@@ -356,6 +372,7 @@ export class ReviewScreen {
     if (this.selected === null) return false;
     const row = this.photo.rows[this.selected];
     const { reviewer, role } = this.getReviewer();
+    const snap = this.snapshot();
     try {
       this.photo.rows[this.selected] = apply(row, {
         particleRef: row.particle_ref, reviewer, role, at: new Date().toISOString(), ...partial,
@@ -367,6 +384,8 @@ export class ReviewScreen {
       this.renderPanel();
       return false;
     }
+    const verb = { confirm: "confirm", reject: "reject", relabel: "relabel", tag: "tag", edit_outline: "redraw" }[partial.action] ?? partial.action;
+    this.onRecord?.(snap, `${verb} ${row.particle_id}`);
     this.onChange?.();
     if (partial.action === "confirm" || partial.action === "reject") {
       const next = this.queue().find((i) => this.photo.rows[i].review_status === "auto");

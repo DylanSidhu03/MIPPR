@@ -8,6 +8,9 @@ import { NOTE, particlesCsv, summaryCsv } from "./export/csv.js";
 import { summaryHtml } from "./export/report.js";
 import { zip } from "./export/zip.js";
 import { drawOverlay } from "./review/screen.js";
+import { renderBatch } from "./review/batch.js";
+import { chartsHtml } from "./export/charts.js";
+import { apply } from "./review/corrections.js";
 import * as session from "./storage/session.js";
 import * as google from "./storage/google.js";
 import { setUpFeedback } from "./feedback.js";
@@ -188,7 +191,8 @@ async function main() {
   const page = document.body.dataset.page || "app";
   const home = page === "home";
   const form = $("#measure-form"), run = $("#run"), example = $("#example"), status = $("#status");
-  const state = { photos: [], active: null, screen: null, saving: !home, sessionOpen: false };
+  const state = { photos: [], active: null, screen: null, saving: !home, sessionOpen: false,
+    view: "photo", filters: { status: "all", flag: "any", color: "all", shape: "all", photo: "all" }, history: [] };
   const params = new URLSearchParams(location.search);
   setUpFeedback();
   const remember = (id) => {
@@ -272,6 +276,9 @@ async function main() {
       try {
         drive.text.textContent = "Preparing the files…";
         const files = await outputFiles(state.photos, { includePhotos: drive.photos.checked });
+        // The session file, so the review can be reopened later or on another device (without the photos if unticked).
+        const forSession = drive.photos.checked ? state.photos : state.photos.map((p) => ({ ...p, file: null }));
+        files.push({ path: session.SESSION_FILE, blob: new Blob([await session.toArchive(forSession)], { type: "application/zip" }) });
         const samples = [...new Set(state.photos.map((p) => p.run.sample_id))].join(", ");
         const stamp = new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", "-");
         const res = await google.saveRun(u.token, `${samples} ${stamp}`, files,
@@ -348,17 +355,106 @@ async function main() {
     if (example) example.disabled = busy;
   };
 
-  const showPhoto = (i) => {
+  // After any change: refresh the charts, and save the session (app page).
+  const updateCharts = () => {
+    const el = $("#charts");
+    if (el) el.innerHTML = chartsHtml(state.photos.flatMap((p) => p.rows));
+  };
+  const changed = () => {
+    updateCharts();
+    saveEditsSoon();
+  };
+
+  // ── Undo: every decision is recorded with the state before it; Ctrl+Z or the Undo button restores it ──
+  const undoBtn = $("#undo");
+  const showUndo = () => {
+    const last = state.history[state.history.length - 1];
+    undoBtn.disabled = !last;
+    undoBtn.title = last ? `Undo: ${last.label} (Ctrl+Z)` : "Nothing to undo";
+  };
+  const record = (parts, label) => {
+    state.history.push({ parts, label });
+    if (state.history.length > 200) state.history.shift();
+    showUndo();
+  };
+  const undo = () => {
+    const entry = state.history.pop();
+    if (!entry) return;
+    for (const p of entry.parts) {
+      p.photo.rows = p.rows;
+      p.photo.outlines = p.outlines;
+      p.photo.decisions.length = p.decisions;
+    }
+    showUndo();
+    const part = entry.parts.find((p) => p.photo === state.photos[state.active]);
+    if (state.view === "photo" && state.screen) {
+      if (part) state.screen.selected = part.selected;
+      state.screen.render();
+    } else showBatch();
+    changed();
+  };
+  undoBtn.addEventListener("click", undo);
+
+  const showPhoto = (i, ref = null) => {
     state.active = i;
     $("#photo-tabs").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", String(k === i)));
     const photo = state.photos[i];
-    import("./review/screen.js").then(({ ReviewScreen }) => {
+    return import("./review/screen.js").then(({ ReviewScreen }) => {
       state.screen = new ReviewScreen($("#review-area"), photo, {
         getReviewer: () => ({ reviewer: $("#reviewer").value.trim(), role: $("#role").value }),
-        onChange: saveEditsSoon,
+        onChange: changed,
+        onRecord: (snap, label) => record([snap], label),
       });
+      if (ref) state.screen.selectRef(ref);
     });
   };
+
+  // ── Views: one photo at a time, or every particle of every photo as a table or a gallery ──
+  const batchArea = $("#batch-area");
+  const bulkConfirm = (particles) => {
+    const { reviewer, role } = { reviewer: $("#reviewer").value.trim(), role: $("#role").value };
+    if (!reviewer) {
+      alert("Enter your name above first: it is saved with each decision.");
+      $("#reviewer").focus();
+      return;
+    }
+    const at = new Date().toISOString();
+    const byPhoto = new Map();
+    for (const p of particles) byPhoto.set(p.photo, [...(byPhoto.get(p.photo) ?? []), p]);
+    const parts = [];
+    for (const [photo, list] of byPhoto) {
+      parts.push({ photo, rows: photo.rows.slice(), outlines: photo.outlines.slice(), decisions: (photo.decisions ??= []).length,
+        selected: null });
+      const rows = photo.rows.slice();
+      for (const p of list) {
+        const d = { particleRef: p.row.particle_ref, reviewer, role, at, action: "confirm" };
+        rows[p.rowIndex] = apply(rows[p.rowIndex], d, photo.context ?? null);
+        photo.decisions.push({ particleRef: d.particleRef, reviewer, role, action: "confirm" });
+      }
+      photo.rows = rows;
+    }
+    record(parts, `confirm ${particles.length} particles`);
+    changed();
+    showBatch();
+  };
+  const showBatch = () => renderBatch(batchArea, state.photos, {
+    mode: state.view, filters: state.filters, onBulkConfirm: bulkConfirm,
+    onOpen: (photoIndex, ref) => setView("photo", photoIndex, ref),
+  });
+  const setView = (view, photoIndex = state.active, ref = null) => {
+    state.view = view;
+    document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+    const photoView = view === "photo";
+    $("#photo-tabs").hidden = !photoView;
+    $("#review-area").hidden = !photoView;
+    batchArea.hidden = photoView;
+    if (photoView) showPhoto(photoIndex ?? 0, ref);
+    else {
+      state.screen = null;
+      showBatch();
+    }
+  };
+  document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 
   const showReview = () => {
     if (!state.photos.length) return;
@@ -371,7 +467,8 @@ async function main() {
     }));
     $("#review").hidden = false;
     $("#export").hidden = false;
-    showPhoto(state.photos.length - 1);
+    setView("photo", state.photos.length - 1);
+    updateCharts();
     drive?.show();
   };
 
@@ -420,6 +517,8 @@ async function main() {
     // The example: two built-in photos, measured when asked, shown in the review screen; nothing saved.
     example.addEventListener("click", async () => {
       state.photos.length = 0;
+      state.history.length = 0;
+      showUndo();
       const files = [];
       for (const url of EXAMPLES) {
         const res = await fetch(url);
@@ -480,6 +579,134 @@ async function main() {
       await session.clear().catch(() => {});
       location.reload();
     });
+    // ── Pick up where you left off: a session file, or what was saved or sent to Google Drive ──
+    const openStatus = $("#open-status"), driveList = $("#drive-list");
+    const addSaved = async (photos, from) => {
+      for (const p of photos) {
+        const entry = { ...p, key: `${Date.now()}-${state.photos.length}`, makeContext: p.file ? () => contextFor(p.file, p.lineMm) : null };
+        state.photos.push(entry);
+        await savePhoto(entry);
+      }
+      openStatus.textContent = `Opened ${photos.length} photo${photos.length === 1 ? "" : "s"} from ${from}.`;
+      showReview();
+      $("#review").scrollIntoView({ behavior: "smooth" });
+    };
+    $("#open-file").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      openStatus.textContent = `Opening ${f.name}…`;
+      try {
+        await addSaved(await session.fromArchive(await f.arrayBuffer()), f.name);
+      } catch (err) {
+        openStatus.textContent = `Could not open ${f.name}: ${err.message}`;
+      }
+    });
+    const signedIn = async () => google.currentUser() || ((await doSignIn()) && google.currentUser());
+    const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    $("#open-drive").addEventListener("click", async () => {
+      if (!google.signInAvailable()) {
+        openStatus.textContent = "Google sign-in isn't set up on this site yet.";
+        return;
+      }
+      const u = await signedIn();
+      if (!u) return;
+      openStatus.textContent = "Looking in your Google Drive…";
+      try {
+        const { inbox, sessions } = await google.listSaved(u.token);
+        driveList.replaceChildren();
+        const item = (what, sub, label, onClick, extra = null) => {
+          const row = document.createElement("div");
+          row.className = "saved-item";
+          row.innerHTML = `<div><div class="what"></div><div class="when"></div></div><div class="buttons"></div>`;
+          row.querySelector(".what").textContent = what;
+          row.querySelector(".when").textContent = sub;
+          const b = Object.assign(document.createElement("button"), { textContent: label, className: "primary" });
+          b.addEventListener("click", () => onClick(b, row));
+          row.querySelector(".buttons").append(b, ...(extra ? [extra(row)] : []));
+          return row;
+        };
+        if (inbox.length) driveList.append(Object.assign(document.createElement("h3"), { textContent: "Photos sent to measure" }));
+        for (const batch of inbox) {
+          const d = batch.details;
+          driveList.append(item(`${d.sampleId || "No sample ID"}: ${batch.files.length} photo${batch.files.length === 1 ? "" : "s"}`,
+            `Sent ${when(batch.sentAt)}${d.operator ? ` by ${d.operator}` : ""}`, "Measure these", async (b) => {
+              b.disabled = true;
+              b.textContent = "Downloading…";
+              try {
+                const files = [];
+                for (const f of batch.files) files.push(new File([await google.downloadFile(u.token, f.id)], f.name, { type: "image/jpeg" }));
+                for (const k of ["sampleId", "date", "operator", "lab", "setup", "site", "lineMm"]) if (form.elements[k] && d[k]) form.elements[k].value = d[k];
+                if (d.photo) form.elements.photo.value = d.photo;
+                b.textContent = "Measuring…";
+                await measure(files, new Map(Object.entries({ ...d })));
+                b.textContent = "Measured";
+              } catch (err) {
+                b.disabled = false;
+                b.textContent = "Measure these";
+                openStatus.textContent = err.message;
+              }
+            }, (row) => {
+              const del = Object.assign(document.createElement("button"), { textContent: "Remove from Drive" });
+              del.addEventListener("click", async () => {
+                if (!confirm("Move these photos from your MIPPR inbox to the Drive bin?")) return;
+                await google.trash(u.token, batch.files.map((f) => f.id)).then(() => row.remove(), (err) => (openStatus.textContent = err.message));
+              });
+              return del;
+            }));
+        }
+        if (sessions.length) driveList.append(Object.assign(document.createElement("h3"), { textContent: "Saved sessions" }));
+        for (const sv of sessions) {
+          driveList.append(item(sv.folder, `Saved ${when(sv.savedAt)}`, "Open", async (b) => {
+            b.disabled = true;
+            b.textContent = "Opening…";
+            try {
+              await addSaved(await session.fromArchive(await (await google.downloadFile(u.token, sv.id)).arrayBuffer()), `Google Drive (${sv.folder})`);
+              b.textContent = "Opened";
+            } catch (err) {
+              b.disabled = false;
+              b.textContent = "Open";
+              openStatus.textContent = err.message;
+            }
+          }));
+        }
+        driveList.hidden = !(inbox.length || sessions.length);
+        openStatus.textContent = inbox.length || sessions.length ? "" : "Nothing saved or sent to your MIPPR folder in Google Drive yet.";
+      } catch (err) {
+        openStatus.textContent = err.message;
+      }
+    });
+
+    // Send the chosen (or taken) photos and their details to Google Drive, to measure on another device.
+    $("#send-drive").addEventListener("click", async () => {
+      const files = [...form.elements.files.files];
+      if (!files.length) {
+        openStatus.textContent = "";
+        status.replaceChildren(li("Choose or take the photos first.", "warn"));
+        return;
+      }
+      if (!google.signInAvailable()) {
+        status.replaceChildren(li("Google sign-in isn't set up on this site yet.", "warn"));
+        return;
+      }
+      const u = await signedIn();
+      if (!u) return;
+      const f = new FormData(form);
+      const details = Object.fromEntries(["sampleId", "photo", "date", "operator", "lab", "setup", "site", "lineMm"].map((k) => [k, f.get(k) || ""]));
+      const b = $("#send-drive");
+      b.disabled = true;
+      try {
+        await google.sendToInbox(u.token, files, details, (done, total) => status.replaceChildren(li(`Sending to Google Drive: ${done} of ${total}…`)));
+        status.replaceChildren(li(`Sent ${files.length} photo${files.length === 1 ? "" : "s"} to your Google Drive. On your computer, sign in ` +
+          "with the same Google account, open the app and press Open from Google Drive."));
+        form.elements.files.value = "";
+      } catch (err) {
+        status.replaceChildren(li(`Not sent: ${err.message}`, "refused"));
+      } finally {
+        b.disabled = false;
+      }
+    });
+
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       await measure([...form.elements.files.files], new FormData(form));
@@ -487,13 +714,19 @@ async function main() {
   }
 
   document.addEventListener("keydown", (e) => {
-    if (state.screen?.handleKey(e)) e.preventDefault();
+    const typing = e.target.closest?.("input, select, textarea");
+    if (!typing && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && !$("#review").hidden) {
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if (state.view === "photo" && state.screen?.handleKey(e)) e.preventDefault();
   });
 
   document.querySelectorAll("[data-download]").forEach((b) => b.addEventListener("click", async () => {
     const rows = state.photos.flatMap((p) => p.rows);
     const name = b.dataset.download;
-    if (name === "crops.zip" || name === "overlays.zip" || name === "summary.html") {
+    if (["crops.zip", "overlays.zip", "summary.html", "mippr-session.zip"].includes(name)) {
       const label = b.textContent;
       b.disabled = true;
       b.textContent = "Preparing…";
@@ -506,6 +739,8 @@ async function main() {
           const files = [];
           for (const p of state.photos) files.push({ name: `${p.run.picture_label}_overlay.png`, data: await canvasBytes(overlayCanvas(p)) });
           download(name, zip(files), "application/zip");
+        } else if (name === "mippr-session.zip") {
+          download(name, await session.toArchive(state.photos), "application/zip");
         } else {
           const photos = [];
           for (const p of state.photos) photos.push({ ...p, overlay: await overlayDataUrl(p) });

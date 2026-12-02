@@ -106,22 +106,59 @@ async function fakeGoogle(page) {
     window.google = { accounts: { oauth2: {
       initTokenClient: (o) => ({ requestAccessToken: () => setTimeout(() => o.callback({ access_token: "test-token", expires_in: 3599 }), 10) }),
       revoke: (t, done) => done && done() } } };` }));
+  // A small in-memory Drive: folders and files with parents, contents and appProperties.
+  const files = new Map(); // id -> {id, name, mimeType, parents, appProperties, createdTime, data, trashed}
+  let nextId = 1;
+  const create = (meta, data = null) => {
+    const id = meta.mimeType === "application/vnd.google-apps.folder" ? `folder${nextId++}` : `file${nextId++}`;
+    const f = { id, name: meta.name, mimeType: meta.mimeType || "application/octet-stream", parents: meta.parents || ["root"],
+      appProperties: meta.appProperties, createdTime: new Date(Date.now() + nextId).toISOString(), data, trashed: false };
+    files.set(id, f);
+    return f;
+  };
+  const matches = (f, query) => {
+    if (/trashed = false/.test(query) && f.trashed) return false;
+    const name = query.match(/name = '((?:[^'\\]|\\.)*)'/);
+    if (name && f.name !== name[1].replace(/\\(.)/g, "$1")) return false;
+    const mime = query.match(/mimeType = '([^']*)'/);
+    if (mime && f.mimeType !== mime[1]) return false;
+    const parents = [...query.matchAll(/'([^']+)' in parents/g)].map((m) => m[1]);
+    if (parents.length && !parents.some((pid) => f.parents.includes(pid))) return false;
+    return true;
+  };
+  const meta = (f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, parents: f.parents, createdTime: f.createdTime,
+    size: f.data ? String(f.data.length) : undefined, appProperties: f.appProperties,
+    webViewLink: `https://drive.google.com/drive/folders/${f.id}` });
   await page.route("https://www.googleapis.com/**", async (r) => {
     const req = r.request(), url = new URL(req.url());
     assert.equal(req.headers().authorization, "Bearer test-token");
-    const ok = (o) => r.fulfill({ contentType: "application/json", body: JSON.stringify(o),
-      headers: { "access-control-allow-origin": "*" } });
+    const ok = (o) => r.fulfill({ contentType: "application/json", body: JSON.stringify(o), headers: { "access-control-allow-origin": "*" } });
     if (url.pathname === "/oauth2/v3/userinfo") return ok({ name: "Test Person", email: "test@example.org" });
-    if (url.pathname === "/drive/v3/files" && req.method() === "GET") return ok({ files: [] });
+    if (url.pathname === "/drive/v3/files" && req.method() === "GET") {
+      return ok({ files: [...files.values()].filter((f) => matches(f, url.searchParams.get("q") || "")).map(meta) });
+    }
     if (url.pathname === "/drive/v3/files" && req.method() === "POST") {
-      const meta = JSON.parse(req.postData());
-      drive.folders.push(meta);
-      return ok({ id: `folder${drive.folders.length}`, webViewLink: `https://drive.google.com/drive/folders/folder${drive.folders.length}` });
+      const m = JSON.parse(req.postData());
+      drive.folders.push(m);
+      return ok(meta(create(m)));
     }
     if (url.pathname === "/upload/drive/v3/files" && url.searchParams.get("uploadType") === "multipart") {
-      const meta = JSON.parse(req.postDataBuffer().toString("latin1").match(/\r\n\r\n(\{.*?\})\r\n/)[1]);
-      drive.uploads.push(meta);
-      return ok({ id: `file${drive.uploads.length}` });
+      const body = req.postDataBuffer();
+      const text = body.toString("latin1");
+      const m = JSON.parse(text.match(/\r\n\r\n(\{.*?\})\r\n/)[1]);
+      const boundary = text.slice(2, text.indexOf("\r\n"));
+      const start = text.indexOf("\r\n\r\n", text.indexOf(`--${boundary}`, 10)) + 4;
+      const end = text.lastIndexOf(`\r\n--${boundary}--`);
+      drive.uploads.push(m);
+      return ok(meta(create(m, body.subarray(start, end))));
+    }
+    const one = url.pathname.match(/^\/drive\/v3\/files\/([^/]+)$/);
+    if (one && req.method() === "GET" && url.searchParams.get("alt") === "media") {
+      return r.fulfill({ body: files.get(one[1]).data, headers: { "access-control-allow-origin": "*" } });
+    }
+    if (one && req.method() === "PATCH") {
+      Object.assign(files.get(one[1]), JSON.parse(req.postData()));
+      return ok({ id: one[1] });
     }
     const share = url.pathname.match(/^\/drive\/v3\/files\/([^/]+)\/permissions$/);
     if (share) {
@@ -130,6 +167,7 @@ async function fakeGoogle(page) {
     }
     return r.fulfill({ status: 404, body: `unexpected ${req.method()} ${url.pathname}` });
   });
+  drive.files = files;
   return drive;
 }
 const tmp = mkdtempSync(join(tmpdir(), "mippr-smoke-"));
@@ -206,6 +244,35 @@ try {
   await page.mouse.up();
   assert.match(await page.textContent(".panel h3"), /^K9 .*corrected/);
 
+  // Undo: reject a particle, then Ctrl+Z puts it back as it was.
+  await page.locator("canvas").scrollIntoViewIfNeeded();
+  await page.mouse.click(...at(1.5, 1.5)); // B2-3, the merged particle
+  const beforeReject = await page.textContent(".panel h3");
+  await page.keyboard.press("x");
+  assert.match(await page.textContent(".particles tbody"), /rejected/);
+  await page.keyboard.press("Control+z");
+  assert.equal(await page.textContent(".panel h3"), beforeReject);
+
+  // All particles: every row of both photos; filter, confirm the unflagged ones at once, then undo that.
+  await page.click('[data-view="table"]');
+  const batchRows = () => page.locator("#batch-area tbody tr").count();
+  assert.equal(await batchRows(), 9); // 6 particles, plus B2's two pieces and their merge
+  await page.selectOption('#batch-area [data-filter="status"]', "open");
+  const open = await batchRows();
+  const bulkText = await page.textContent("#batch-area .bulk");
+  const nBulk = Number(bulkText.match(/Confirm the (\d+)/)[1]);
+  assert.ok(nBulk > 0 && nBulk <= open, bulkText);
+  await page.click("#batch-area .bulk");
+  assert.equal(await batchRows(), open - nBulk);
+  await page.keyboard.press("Control+z");
+  assert.equal(await batchRows(), open);
+  // Gallery: a thumbnail per particle; clicking one opens it on its photo.
+  await page.selectOption('#batch-area [data-filter="status"]', "all");
+  await page.click('[data-view="gallery"]');
+  assert.equal(await page.locator("#batch-area .tile").count(), 9);
+  await page.click('#batch-area .tile[data-ref="S042-P02-K9"]');
+  await page.waitForFunction(() => /^K9/.test(document.querySelector("#review-area .panel h3")?.textContent ?? ""));
+
   const download = async (name) => {
     const [d] = await Promise.all([page.waitForEvent("download"), page.click(`[data-download="${name}"]`)]);
     const p = join(tmp, name);
@@ -251,6 +318,10 @@ try {
   const html = (await binary("summary.html")).toString();
   assert.match(html, /Sample S042/);
   assert.equal((html.match(/<img src="data:image\/jpeg/g) || []).length, 2);
+  assert.match(html, /At a glance/);
+  assert.equal((html.match(/<figure class="chart">/g) || []).length, 3);
+  assert.equal(await page.locator("#charts figure.chart").count(), 3);
+  assert.match(await page.textContent("#charts"), /5 particles counted/); // as summary.csv: F7, B2 and its two pieces rejected
 
   // Save to Google Drive (signing in on the way), then share the folder with the lab.
   await page.click("#drive-save");
@@ -262,7 +333,7 @@ try {
   assert.deepEqual(drive.folders.slice(2).map((f) => f.name).sort(), ["crops", "overlays"]);
   const names = drive.uploads.map((u) => u.name).sort();
   for (const f of ["particles.csv", "summary.csv", "run.json", "NOTE.txt", "summary.html", "S042-P01_overlay.png",
-    "quality_white_grid.png", "quality_black_grid.png"]) assert.ok(names.includes(f), `${f} not uploaded: ${names}`);
+    "quality_white_grid.png", "quality_black_grid.png", "mippr-session.zip"]) assert.ok(names.includes(f), `${f} not uploaded: ${names}`);
   assert.equal(drive.uploads.filter((u) => u.name.endsWith(".png") && u.name.startsWith("S042-P0") && !u.name.includes("overlay")).length,
     rows.filter((r) => r.crop_file).length);
   assert.equal(await page.isVisible("#share"), true);
@@ -285,6 +356,11 @@ try {
   // Save and resume: after a reload the session is offered, and resuming gives back the same results, with the
   // outline tools working (they need the saved photo).
   const before = await download("particles.csv");
+  const sessionPath = join(tmp, "mippr-session.zip");
+  {
+    const [d] = await Promise.all([page.waitForEvent("download"), page.click('[data-download="mippr-session.zip"]')]);
+    await d.saveAs(sessionPath);
+  }
   await page.waitForTimeout(800); // the last decision's save
   await page.reload();
   await page.waitForSelector("#resume:not([hidden])", { timeout: 120000 });
@@ -304,6 +380,51 @@ try {
   await Promise.all([page.waitForEvent("load"), page.click("#start-over")]);
   await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
   assert.equal(await page.isHidden("#resume"), true);
+
+  // Pick up where you left off, 1: the session saved to Google Drive, opened from the Drive list.
+  const startOver = async () => {
+    page.once("dialog", (d) => d.accept());
+    await Promise.all([page.waitForEvent("load"), page.click("#start-over")]);
+    await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
+  };
+  await page.click("#open-drive");
+  await page.waitForSelector("#drive-list .saved-item");
+  const saved = page.locator("#drive-list .saved-item", { hasText: /^S042 / });
+  await saved.locator("button", { hasText: "Open" }).click();
+  await page.waitForFunction(() => document.querySelectorAll("#photo-tabs button").length === 2, null, { timeout: 120000 });
+  assert.equal(await download("particles.csv"), before);
+  await startOver();
+  // 2: the downloaded session file; the outline tools work again (the photo is inside it).
+  await page.setInputFiles("#open-file", sessionPath);
+  await page.waitForFunction(() => document.querySelectorAll("#photo-tabs button").length === 2, null, { timeout: 120000 });
+  assert.equal(await download("particles.csv"), before);
+  await page.click("h2");
+  await tool("s", "Drag a line");
+  await page.keyboard.press("Escape");
+  await startOver();
+  // 3: photos sent from a phone to the Drive inbox, then measured from the list on "another device".
+  await page.fill("input[name=sampleId]", "PHONE1");
+  await page.fill("input[name=operator]", "Phone person");
+  await page.setInputFiles("input[name=files]", [join(fixtures, "quality_white_grid.png")]);
+  await page.click("#send-drive");
+  await page.waitForFunction(() => /Sent 1 photo/.test(document.querySelector("#status").textContent));
+  const sent = drive.uploads.at(-1);
+  assert.equal(sent.name, "quality_white_grid.png");
+  assert.equal(sent.appProperties.sampleId, "PHONE1");
+  assert.equal(sent.appProperties.operator, "Phone person");
+  await page.fill("input[name=sampleId]", "");
+  await page.click("#open-drive");
+  const phone = page.locator("#drive-list .saved-item", { hasText: "PHONE1: 1 photo" });
+  await phone.waitFor();
+  await phone.locator("button", { hasText: "Measure these" }).click();
+  await page.waitForFunction(() => /3 particles/.test(document.querySelector("#status").textContent), null, { timeout: 300000 });
+  assert.match(await page.textContent("#photo-tabs"), /PHONE1-P01/);
+  assert.equal(await page.inputValue("input[name=operator]"), "Phone person");
+  page.once("dialog", (d) => d.accept());
+  await phone.locator("button", { hasText: "Remove from Drive" }).click();
+  await phone.waitFor({ state: "detached" });
+  assert.ok([...drive.files.values()].filter((f) => f.name === "quality_white_grid.png" && f.appProperties?.sampleId).every((f) => f.trashed));
+  await startOver();
 
   // The main page: the example measures the two built-in photos and shows them in the review screen,
   // without saving anything (the app page then has nothing to resume).
@@ -343,7 +464,8 @@ try {
   assert.match(await page.textContent("blockquote"), /version \d+\.\d+\.\d+/);
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
-    "download, save to Google Drive and share (Google stood in for), feedback, resume after a reload, start over, the main page's example, the help page");
+    "undo, all-particles table, bulk confirm, gallery, charts, download, save to Google Drive and share (Google stood in for), " +
+    "reopen from Drive and from a session file, send from a phone and measure elsewhere, feedback, resume after a reload, start over, the main page's example, the help page");
 } finally {
   await browser.close();
   server?.close();

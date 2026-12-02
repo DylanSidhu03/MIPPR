@@ -24,3 +24,14 @@ test("zip round trip through its central directory", () => {
     p += 46 + n;
   }
 });
+
+test("unzip reads back what zip wrote, and refuses other ZIPs clearly", async () => {
+  const { unzip } = await import("../src/export/zip.js");
+  const enc = new TextEncoder();
+  const files = [{ name: "session.json", data: enc.encode('{"a":1}') }, { name: "photos/001/grid.png", data: new Uint8Array([1, 2, 3, 250]) }];
+  const back = unzip(zip(files));
+  assert.deepEqual(Object.keys(back), ["session.json", "photos/001/grid.png"]);
+  assert.equal(new TextDecoder().decode(back["session.json"]), '{"a":1}');
+  assert.deepEqual([...back["photos/001/grid.png"]], [1, 2, 3, 250]);
+  assert.throws(() => unzip(new Uint8Array(40)), /not a ZIP/);
+});
