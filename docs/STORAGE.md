@@ -22,7 +22,7 @@ This replaces the Drive spec's earlier plan (CLAUDE.md v0.6: "store data in Supa
 | **Limits** | Google Drive API quotas are generous for this use (thousands of requests per user per minute). Uploads over 5 MB use resumable uploads. | Free-tier bandwidth and request limits. |
 | **Lock-in** | Plain files (CSV, PNG, JSON) in folders: nothing to migrate. | Data in Postgres; exportable, but tied to the schema. |
 
-**Phone as the camera:** the computer's QR code carries a random pairing code; the phone sends each photo to `MIPPR/Inbox` with that code as an app property, and the computer looks for photos with the code every 3 seconds (Drive query `appProperties has {key='pair' and value=…}`). Both must be signed in to the same Google account, because the app can only see files in that account's Drive that it made itself. The photos are moved to the Drive bin once measured.
+**Phone as the camera** is not part of storage: since December 2 it goes through a small relay on the site's own Cloudflare Worker, with no sign-in (docs/HOSTING.md). Photos pass straight from the phone to the computer and are not stored anywhere; Drive is only used if the user then saves the results.
 
 **Gathering what was shared:** `python training/gather_shared.py SHARED_FOLDERS... --out SNAPSHOT` turns the folders downloaded from the lab's "Shared with me" into one versioned snapshot (newest save of each photo wins), ready for `training/build_dataset.py --runs SNAPSHOT/saves`.
 

@@ -62,3 +62,5 @@ jobs:
           SMOKE_ROOT: dist
       - name: Taking photos in the app (Chrome's fake camera plays a sheet photo; live corner check)
         run: node web/scripts/smoke_camera.mjs
+      - name: The real relay Worker behind "Use my phone as the camera" (wrangler dev, two tabs)
+        run: node web/scripts/smoke_relay.mjs

@@ -92,6 +92,32 @@ const LAB = "lab@example.org";
  * Google, stood in for: the site's config gets a test client ID and lab account, Google Identity Services
  * signs in at once with a test token, and the Drive API records what is created, uploaded and shared.
  */
+/**
+ * The relay behind "Use my phone as the camera" (worker/index.js), stood in for: WebSockets to /relay/<code>/<role>
+ * are answered here, and each message is passed to the other side of the same code, as the Durable Object does.
+ * (web/scripts/smoke_relay.mjs tests the real Worker.)
+ */
+async function fakeRelay(context) {
+  const rooms = new Map();
+  await context.routeWebSocket(/\/relay\/[A-Z0-9]{10}\/(computer|phone)$/, (ws) => {
+    const [, code, role] = new URL(ws.url()).pathname.match(/^\/relay\/([^/]+)\/(\w+)$/);
+    const room = rooms.get(code) ?? {};
+    rooms.set(code, room);
+    const other = role === "phone" ? "computer" : "phone";
+    room[role] = ws;
+    if (room[other]) {
+      room[other].send(JSON.stringify({ type: "peer", role, connected: true }));
+      ws.send(JSON.stringify({ type: "peer", role: other, connected: true }));
+    }
+    ws.onMessage((m) => room[other]?.send(m));
+    ws.onClose(() => {
+      if (room[role] !== ws) return;
+      delete room[role];
+      room[other]?.send(JSON.stringify({ type: "peer", role, connected: false }));
+    });
+  });
+}
+
 async function fakeGoogle(target) {
   const drive = { folders: [], uploads: [], shares: [], feedback: [] };
   await target.route(/\/src\/config\.js(\?.*)?$/, (r) => r.fulfill({ contentType: "text/javascript",
@@ -183,6 +209,7 @@ try {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   if (!process.env.SMOKE_QUERY) page.on("console", (m) => m.type() === "warning" && /Processing on the page/.test(m.text()) && errors.push(m.text()));
   const drive = await fakeGoogle(page.context()); // shared by every tab, like one Google account
+  await fakeRelay(page.context());
   await page.goto(pageUrl("app.html"));
   await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
   await page.fill("input[name=sampleId]", "S042");
@@ -429,30 +456,30 @@ try {
   assert.ok([...drive.files.values()].filter((f) => f.name === "quality_white_grid.png" && f.appProperties?.sampleId).every((f) => f.trashed));
   await startOver();
 
-  // 4: Use my phone as the camera: the computer shows a QR code; a second tab plays the phone, signs in and
-  // sends a photo; it appears on the computer by itself, is measured, and then leaves the Drive inbox.
+  // 4: Use my phone as the camera: the computer shows a QR code; a second tab plays the phone (no sign-in) and
+  // sends a photo through the relay; it appears on the computer by itself, checked, and measures.
   await page.click("#pair-start");
   await page.waitForSelector("#pair-qr svg");
   const phoneLink = await page.getAttribute("#pair-link", "href");
   assert.match(phoneLink, /app\.html\?phone=[A-Z0-9]{10}$/);
   const phonePage = await page.context().newPage();
   phonePage.on("pageerror", (e) => errors.push(`phone: ${e.message}`));
+  phonePage.on("console", (m) => m.type() === "error" && errors.push(`phone: ${m.text()}`));
   await phonePage.goto(phoneLink);
   assert.equal(await phonePage.textContent("header h1"), "Phone camera");
   assert.equal(await phonePage.isHidden("#measure"), true);
-  await phonePage.click("#ph-signin");
-  await phonePage.waitForSelector("#ph-cam-open:not([hidden])");
+  assert.equal(await phonePage.isHidden("#account"), true); // no sign-in on the phone
+  await phonePage.waitForFunction(() => /Connected to your computer/.test(document.querySelector("#ph-state").textContent));
+  await page.waitForFunction(() => /Phone connected/.test(document.querySelector("#pair-phone-text").textContent));
   await phonePage.setInputFiles("#ph-app", [join(fixtures, "quality_black_grid.png")]);
-  await phonePage.waitForFunction(() => /sent ✓/.test(document.querySelector("#ph-sent").textContent), null, { timeout: 120000 });
-  await phonePage.close();
+  await phonePage.waitForFunction(() => /sent ✓ \(all four corners ✓\)/.test(document.querySelector("#ph-sent").textContent), null, { timeout: 120000 });
   await page.waitForFunction(() => /1 photo received/.test(document.querySelector("#pair-status").textContent), null, { timeout: 60000 });
   assert.match(await page.textContent("#shots"), /quality_black_grid\.png \(from your phone\): all four corners ✓/);
+  await phonePage.close();
+  await page.waitForFunction(() => /phone disconnected/.test(document.querySelector("#pair-phone-text").textContent));
   await page.fill("input[name=sampleId]", "PAIRED");
   await page.click("#run");
   await page.waitForFunction(() => /quality_black_grid\.png: \d+ particles/.test(document.querySelector("#status").textContent), null, { timeout: 300000 });
-  const pairedFile = [...drive.files.values()].find((f) => f.appProperties?.pair);
-  for (let k = 0; k < 50 && !pairedFile.trashed; k++) await page.waitForTimeout(100);
-  assert.equal(pairedFile.trashed, true);
   await page.click("#pair-stop");
   await startOver();
 

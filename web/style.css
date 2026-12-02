@@ -283,3 +283,7 @@ label.button:hover { border-color: var(--accent); }
 .pair-status { font-weight: 600; }
 body[data-mode="phone"] #open, body[data-mode="phone"] #measure, body[data-mode="phone"] #review,
 body[data-mode="phone"] #export, body[data-mode="phone"] #resume { display: none !important; }
+.pair-link-state { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 6px 0; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 3px var(--soft); flex: none; }
+.dot.on { background: #49c26b; }
+.dot.off { background: var(--flagged); }

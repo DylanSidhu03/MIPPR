@@ -1,13 +1,20 @@
-// Cloudflare Workers (static assets) config, for a project created under Workers rather than Pages.
-// Build command: node scripts/build_site.mjs   Deploy command: npx wrangler deploy
-// "name" must match the Worker's name in the Cloudflare dashboard. See docs/HOSTING.md.
+// The site's Cloudflare Worker: the static site (dist/) plus the relay behind "Use my phone as the camera"
+// (worker/index.js, a Durable Object per pairing code). Build command: node scripts/build_site.mjs
+// Deploy command: npx wrangler deploy. "name" must match the Worker's name in the Cloudflare dashboard.
+// See docs/HOSTING.md. Everything here is on Cloudflare's free plan (SQLite-backed Durable Objects).
 {
   "name": "mippr",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   // Serve at https://mippr.<subdomain>.workers.dev, and give each branch push its own preview URL.
   "workers_dev": true,
   "preview_urls": true,
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "RELAY", "class_name": "Relay" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }]
 }

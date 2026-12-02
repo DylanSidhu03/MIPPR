@@ -27,6 +27,7 @@ The website people use: print a background, upload photos, get results, review t
 | `src/export/` | 8 CSV and summary | `export.py` |
 | `src/app.js`, `index.html` (main page, the example), `app.html` (measure your own photos) | 8 Screens and flow | `cli.py` |
 | `src/review/batch.js`, `src/export/charts.js`, `src/capture/camera.js` | 6 and 8: the All particles table and Gallery, the At a glance charts, taking photos with a live corner check | |
+| `src/relay.js`, `src/qr.js`, `../worker/index.js` | 8 Use my phone as the camera: the QR code, and the relay on the site's Cloudflare Worker that passes the phone's photos to the computer | |
 | `src/feedback.js` | 8 Feedback box, sent to a Google Form ([FEEDBACK.md](../docs/FEEDBACK.md)) | |
 | `help.html`, `src/footer.js`, `src/version.js` | 8 Help page and footer (version, licences, citing) | |
 | `examples/` | 8 The photos behind "Try an example" (`scripts/make_examples.py`) | `capture/synthetic.py` |

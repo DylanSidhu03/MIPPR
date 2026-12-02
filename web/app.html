@@ -26,12 +26,11 @@
 
     <section id="phone" hidden>
       <h2>Your phone is the camera</h2>
-      <p>Photos you take here go to your computer by themselves, through your own Google Drive. Use the same Google account
-        as on the computer, and keep this page open until each photo says <strong>sent</strong>.</p>
-      <p id="ph-account" class="hint"></p>
+      <p>Photos you take here go straight to the computer that showed the QR code. Keep this page open until each photo
+        says <strong>sent</strong>. Nothing is saved on the way.</p>
+      <p class="pair-link-state"><span id="ph-dot" class="dot"></span> <span id="ph-state">Connecting to your computer…</span></p>
       <div class="buttons">
-        <button type="button" id="ph-signin" class="primary" hidden>Sign in with Google</button>
-        <button type="button" id="ph-cam-open" class="primary" hidden>📷 Start the camera</button>
+        <button type="button" id="ph-cam-open" class="primary">📷 Start the camera</button>
       </div>
       <div id="ph-camera" class="camera" hidden>
         <div class="camera-view">
@@ -42,7 +41,7 @@
         <p id="ph-tip" class="camera-tip" aria-live="polite">Starting the camera…</p>
         <div class="buttons"><button type="button" id="ph-shoot" class="primary" disabled>Take photo</button></div>
       </div>
-      <div class="buttons" id="ph-more" hidden>
+      <div class="buttons" id="ph-more">
         <label class="button">Use the phone's camera app instead <input type="file" id="ph-app" accept="image/*" capture="environment" multiple class="visually-hidden"></label>
       </div>
       <ul id="ph-sent" class="shots" aria-live="polite"></ul>
@@ -87,11 +86,12 @@
           <div class="pair-steps">
             <h3>Scan this with your phone</h3>
             <ol>
-              <li>Point your phone's camera at the code and open the link (or type it: <a id="pair-link" target="_blank" rel="noopener"></a>).</li>
-              <li>Sign in with the same Google account: <strong id="pair-account"></strong>.</li>
-              <li>Take the photos. Each one appears here by itself, checked for the four corners.</li>
+              <li>Point your phone's camera at the code and open the link (or type it on the phone: <a id="pair-link" target="_blank" rel="noopener"></a>).</li>
+              <li>Take the photos on the phone. Each one appears here by itself within a few seconds, checked for the four corners.</li>
+              <li>Press <strong>Measure</strong> here when you're done. No sign-in needed on either device.</li>
             </ol>
-            <p id="pair-status" class="pair-status" aria-live="polite">Waiting for photos from your phone…</p>
+            <p class="pair-link-state"><span id="pair-phone" class="dot"></span> <span id="pair-phone-text">Waiting for your phone to scan the code…</span></p>
+            <p id="pair-status" class="pair-status" aria-live="polite"></p>
             <div class="buttons"><button type="button" id="pair-stop">Stop</button></div>
           </div>
         </div>

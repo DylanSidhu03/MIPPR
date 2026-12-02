@@ -98,6 +98,12 @@ Decided after reviewing the lab's records ([LAB_DATA.md](LAB_DATA.md)); the stan
 - **Two pages:** `index.html` is the main page (what MIPPR is for, the example measured and reviewed in place without saving anything, the sheets, sign in or open the app); `app.html` measures your own photos. The sign-in carries between them for the tab (`sessionStorage`).
 - The security policy adds Google's sign-in (`accounts.google.com/gsi/`) and the Drive API (`www.googleapis.com`); the referrer policy is now `strict-origin-when-cross-origin`, so Google sees only the site's address, which its sign-in checks.
 
+### Phone as the camera through a relay, no sign-in (user, December 2, 2026)
+
+- Not everyone can sign in to a work Google account on their phone, so "Use my phone as the camera" no longer goes through Google Drive. The computer and the phone meet in a relay room on the site's own Cloudflare Worker (a Durable Object per pairing code) and the photos go straight across; nothing is stored. It is free on Cloudflare's free plan; the user's condition was that it be free or be removed.
+- This adds the site's first server-side code. It conflicts with "Cloudflare serves the static site; there is no backend of our own" in the Drive spec (v0.7), which should be updated: storage is still Google Drive, and the relay only passes photos on.
+- Google Drive stays for storage: saving, sharing with the lab, session files, Send to my Google Drive for later, Open from Google Drive.
+
 ### Labels from review (user, December 2, 2026)
 
 - A reviewed particle (confirmed or corrected) counts as a checked label for **both** its shape and its colour, even when the reviewer only changed one of them. `training/build_dataset.py` writes the reviewed colour next to the shape label.

@@ -12,6 +12,7 @@ import { renderBatch } from "./review/batch.js";
 import { chartsHtml } from "./export/charts.js";
 import { Camera, cornersIn, framingTip } from "./capture/camera.js";
 import { qrSvg } from "./qr.js";
+import { joinRoom, openRoom, pairingCode, validCode } from "./relay.js";
 import { apply } from "./review/corrections.js";
 import * as session from "./storage/session.js";
 import * as google from "./storage/google.js";
@@ -379,50 +380,53 @@ async function main() {
   }
   account.show();
 
-  // ── The phone's side of "Use my phone as the camera" (app.html?phone=CODE) ─────────────────────────
+  // ── The phone's side of "Use my phone as the camera" (app.html?phone=CODE): no sign-in ──────────────
   const phoneCode = !home && params.get("phone");
   if (phoneCode) {
     document.body.dataset.mode = "phone";
     $("header h1").textContent = "Phone camera";
-    $("header h1").nextElementSibling.textContent = "Your photos go only to your own Google Drive, and from there to your computer.";
-    const sec = $("#phone"), acct = $("#ph-account"), signBtn = $("#ph-signin"), camBtn = $("#ph-cam-open"), sent = $("#ph-sent");
+    $("header h1").nextElementSibling.textContent = "Your photos go straight to your computer; nothing is saved on the way.";
+    $("#account").hidden = true;
+    const sec = $("#phone"), sent = $("#ph-sent"), dot = $("#ph-dot"), state = $("#ph-state");
     sec.hidden = false;
-    let n = 0;
+    if (!validCode(phoneCode)) {
+      state.textContent = "This link isn't complete. Scan the QR code on your computer again.";
+      dot.className = "dot off";
+      return;
+    }
+    const link = joinRoom(phoneCode, {
+      onPeer: (on) => {
+        dot.className = `dot ${on ? "on" : "off"}`;
+        state.textContent = on ? "Connected to your computer ✓" : "Your computer isn't connected: keep its page open, with the QR code showing.";
+      },
+      onState: (st) => {
+        if (st === "expired") {
+          dot.className = "dot off";
+          state.textContent = "This code has expired: on the computer, press Use my phone as the camera again and scan the new code.";
+        } else if (st === "reconnecting") state.textContent = "Reconnecting…";
+        else if (st === "connected" && !dot.classList.contains("on")) state.textContent = "Connected. Waiting for your computer…";
+      },
+    });
     const send = async (file) => {
       const item = document.createElement("li");
-      item.textContent = `${file.name}: checking…`;
+      item.textContent = `${file.name}: sending…`;
       sent.prepend(item);
-      const note = await cornerNote(file);
-      item.className = note.ok ? "" : "warn";
-      item.textContent = `${file.name} (${note.text}): sending…`;
       try {
-        const u = google.currentUser();
-        if (!u) throw new Error("signed out: sign in again");
-        await google.sendToInbox(u.token, [file], { pair: phoneCode, order: String(n++) });
-        item.textContent = `${file.name} (${note.text}): sent ✓`;
+        const note = await link.sendPhoto(file);
+        item.className = /all four/.test(note) ? "" : "warn";
+        item.textContent = `${file.name}: sent ✓${note ? ` (${note})` : ""}`;
       } catch (e) {
         item.className = "warn";
         item.textContent = `${file.name}: not sent (${e.message})`;
       }
     };
     const cam = liveCamera($("#ph-camera"), $("#ph-tip"), $("#ph-shoot"), send);
-    const ready = () => {
-      const u = google.currentUser();
-      signBtn.hidden = Boolean(u);
-      camBtn.hidden = $("#ph-more").hidden = !u;
-      acct.textContent = !google.signInAvailable() ? "Google sign-in isn't set up on this site yet."
-        : u ? `Signed in as ${u.email || u.name}. Use the same account on your computer.` : "Sign in with the same Google account as on your computer.";
-    };
-    signBtn.addEventListener("click", async () => {
-      if (await doSignIn()) ready();
-    });
-    camBtn.addEventListener("click", () => cam.open());
+    $("#ph-cam-open").addEventListener("click", () => cam.open());
     $("#ph-app").addEventListener("change", async (e) => {
       const files = [...e.target.files];
       e.target.value = "";
       for (const f of files) await send(f);
     });
-    ready();
     return;
   }
 
@@ -829,77 +833,47 @@ async function main() {
     });
     filesInput.addEventListener("change", () => shots.replaceChildren());
 
-    // ── Use my phone as the camera: a QR code; the phone's photos come in through the user's Google Drive ──
-    const pairBox = $("#pair"), pairStatus = $("#pair-status");
-    const paired = { code: null, timer: null, until: 0, seen: new Set(), idOf: new Map(), busy: false };
+    // ── Use my phone as the camera: a QR code; the phone's photos come straight here through the site's relay ──
+    const pairBox = $("#pair"), pairStatus = $("#pair-status"), pairDot = $("#pair-phone"), pairText = $("#pair-phone-text");
+    let room = null, received = 0;
     const stopPairing = () => {
-      clearTimeout(paired.timer);
-      paired.code = null;
+      room?.close();
+      room = null;
       pairBox.hidden = true;
     };
-    const pollPhone = async () => {
-      if (!paired.code) return;
-      if (Date.now() > paired.until) {
-        pairStatus.textContent = "Stopped waiting after 30 minutes. Press Use my phone as the camera again to continue.";
-        paired.code = null;
-        return;
-      }
-      const u = google.currentUser();
-      if (u && !paired.busy) {
-        paired.busy = true;
-        try {
-          for (const f of await google.pairedPhotos(u.token, paired.code)) {
-            if (paired.seen.has(f.id)) continue;
-            paired.seen.add(f.id);
-            const file = new File([await google.downloadFile(u.token, f.id)], f.name, { type: "image/jpeg" });
-            paired.idOf.set(file, f.id);
-            extra.set(file, "from your phone");
-            await addPhotos([file]);
-            const n = paired.seen.size;
-            pairStatus.textContent = `${n} photo${n === 1 ? "" : "s"} received from your phone. Take more, or press Measure.`;
-          }
-        } catch (e) {
-          pairStatus.textContent = `Couldn't check for photos: ${e.message}`;
-        } finally {
-          paired.busy = false;
-        }
-      }
-      paired.timer = setTimeout(pollPhone, 3000);
-    };
-    $("#pair-start").addEventListener("click", async () => {
-      if (!google.signInAvailable()) {
-        status.replaceChildren(li("Google sign-in isn't set up on this site yet, so the phone can't send photos.", "warn"));
-        return;
-      }
-      const u = await signedIn();
-      if (!u) return;
+    $("#pair-start").addEventListener("click", () => {
       stopPairing();
       cam.close();
-      paired.code = google.pairingCode();
-      paired.until = Date.now() + 30 * 60 * 1000;
+      const code = pairingCode();
       const link = new URL("app.html", location.href);
-      link.search = `?phone=${paired.code}`;
+      link.search = `?phone=${code}`;
       $("#pair-qr").innerHTML = qrSvg(link.href, { label: "QR code to open the phone camera page" });
       Object.assign($("#pair-link"), { href: link.href, textContent: link.href });
-      $("#pair-account").textContent = u.email || u.name || "the one you use here";
-      pairStatus.textContent = "Waiting for photos from your phone…";
+      received = 0;
+      pairStatus.textContent = "";
+      pairDot.className = "dot";
+      pairText.textContent = "Waiting for your phone to scan the code…";
+      room = openRoom(code, {
+        onPeer: (on) => {
+          pairDot.className = `dot ${on ? "on" : "off"}`;
+          pairText.textContent = on ? "Phone connected: take the photos on the phone." : "The phone disconnected. Open the link again on the phone to continue.";
+        },
+        onState: (st) => {
+          if (st === "expired") pairText.textContent = "This code has expired: press Use my phone as the camera again.";
+          else if (st === "reconnecting") pairText.textContent = "Reconnecting…";
+        },
+        onPhoto: async (file) => {
+          extra.set(file, "from your phone");
+          await addPhotos([file]);
+          received += 1;
+          pairStatus.textContent = `${received} photo${received === 1 ? "" : "s"} received from your phone. Take more, or press Measure.`;
+          return (await cornerNote(file)).text;
+        },
+      });
       pairBox.hidden = false;
       pairBox.scrollIntoView({ behavior: "smooth", block: "center" });
-      pollPhone();
     });
     $("#pair-stop").addEventListener("click", stopPairing);
-    /** After measuring, photos that came from the phone leave the Drive inbox (they're in the results now). */
-    const tidyPhonePhotos = async (measured) => {
-      const ids = measured.map((f) => paired.idOf.get(f)).filter(Boolean);
-      const u = google.currentUser();
-      if (!ids.length || !u) return;
-      try {
-        await google.trash(u.token, ids);
-        for (const f of measured) paired.idOf.delete(f);
-      } catch {
-        /* they stay in the inbox; Open from Google Drive can remove them */
-      }
-    };
 
     // Send the chosen (or taken) photos and their details to Google Drive, to measure on another device.
     $("#send-drive").addEventListener("click", async () => {
@@ -934,9 +908,7 @@ async function main() {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       closeCamera();
-      const files = [...form.elements.files.files];
-      await measure(files, new FormData(form));
-      await tidyPhonePhotos(files);
+      await measure([...form.elements.files.files], new FormData(form));
     });
   }
 
