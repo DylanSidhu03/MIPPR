@@ -1,6 +1,6 @@
 # Output CSV: data dictionary
 
-This document defines what the app exports. For each column it gives what the column holds, how it is produced, who creates or changes it, and which release first fills it. Code builds toward this file, and readers of exported files can use it as a reference.
+This document defines what the app exports. For each column it gives what the column holds, how it is produced, who creates or changes it, and which release first fills it. Code builds toward this file, and readers of exported files can use it as a reference. The website's plain-language version is the **data guide** (`web/data.html`); a test keeps it listing every column, flag and photo check.
 
 It merges the team's *Output CSV: data dictionary and rationale* (Draft 1, October 28, 2026) with the classification spec decisions ([CLASSIFICATION_SPEC.md](CLASSIFICATION_SPEC.md)). The two were reconciled on November 2, 2026, and updated for the Drive spec v0.6 grid backgrounds on November 4, 2026. The Drive doc holds the conceptual definitions; this file holds the technical details. The prototype in [pipeline/](../pipeline/README.md) writes exactly these columns.
 

@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIPPR data guide</title>
+  <meta name="description" content="What every column, flag and photo check in MIPPR's downloaded files means.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="doc">
+    <h1>Data guide</h1>
+    <p><a href="index.html">← MIPPR home</a> · <a href="app.html">Open the app</a> · <a href="help.html">How it works</a></p>
+  </header>
+  <main class="doc data-guide">
+    <p>What every file, column, flag and check in MIPPR's results means. Use it when you open
+      <code>particles.csv</code> in a spreadsheet, combine files from several labs, or write up methods.
+      Column names never change between versions; a column a version doesn't fill yet is left empty, so files from
+      different versions can be put together.</p>
+
+    <div class="guide-tools">
+      <label>Find a column or flag <input type="search" id="guide-search" placeholder="e.g. width, flag_line, opacity" autocomplete="off"></label>
+      <button type="button" id="guide-download">Download this guide as a CSV</button>
+    </div>
+    <p id="guide-count" class="muted" aria-live="polite"></p>
+
+    <ul class="toc">
+      <li><a href="#files">The files</a></li>
+      <li><a href="#kinds">Kinds of column</a></li>
+      <li><a href="#particles">particles.csv, column by column</a></li>
+      <li><a href="#size-check">The size check</a></li>
+      <li><a href="#flags">Flags</a></li>
+      <li><a href="#photo-checks">Photo checks</a></li>
+      <li><a href="#values">Allowed values</a></li>
+      <li><a href="#summary">summary.csv</a></li>
+      <li><a href="#run">run.json</a></li>
+      <li><a href="#provisional">Values still provisional</a></li>
+    </ul>
+
+    <h2 id="files">The files</h2>
+    <table class="guide">
+      <thead><tr><th>File</th><th>What it holds</th></tr></thead>
+      <tbody>
+        <tr data-term="particles.csv"><td data-label="File"><code>particles.csv</code></td><td data-label="What it holds">One row per particle: who and where, every measurement, colour, shape, confidences, flags and the review. <strong>The main output</strong>; everything else is calculated from it. Rejected particles stay in, marked <code>rejected</code>.</td></tr>
+        <tr data-term="summary.csv"><td data-label="File"><code>summary.csv</code></td><td data-label="What it holds">One row per sample: counts by shape, colour and size class, size range, review progress and flag counts. Rejected particles are left out. This is what you usually report.</td></tr>
+        <tr data-term="run.json"><td data-label="File"><code>run.json</code></td><td data-label="What it holds">Everything needed to reproduce the run: versions, settings, each photo's scale, background, photo checks and every review decision.</td></tr>
+        <tr data-term="NOTE.txt"><td data-label="File"><code>NOTE.txt</code></td><td data-label="What it holds">"Visual classification only. Whether a particle is plastic, and its polymer type, were not tested."</td></tr>
+        <tr data-term="crops"><td data-label="File">crops (zip)</td><td data-label="What it holds">One PNG per particle, <code>crops/S042-P01-B4.png</code>, cut from the corrected photo at full resolution, background made transparent. Named in the <code>crop_file</code> column.</td></tr>
+        <tr data-term="overlays"><td data-label="File">overlays (zip)</td><td data-label="What it holds">Each corrected photo with every particle outlined and labelled, outlines coloured by review status.</td></tr>
+        <tr data-term="summary.html"><td data-label="File"><code>summary.html</code></td><td data-label="What it holds">A one-page report: counts, charts, flags, review progress and every overlay.</td></tr>
+        <tr data-term="mippr-session.zip"><td data-label="File"><code>mippr-session.zip</code></td><td data-label="What it holds">The review itself, to reopen later in the app (on this or another computer). Not meant to be opened by hand.</td></tr>
+      </tbody>
+    </table>
+    <p>In <code>particles.csv</code>: numbers use a dot for decimals; sizes are in <strong>mm</strong> and areas in
+      <strong>mm²</strong>; yes/no columns are <code>True</code> or <code>False</code>; an empty cell means "not
+      available" or "not set", never zero.</p>
+
+    <h2 id="kinds">Kinds of column</h2>
+    <table class="guide">
+      <thead><tr><th>Kind</th><th>Meaning</th><th>Can a reviewer change it?</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Meaning">Typed in at upload, or bookkeeping the app adds (IDs, versions)</td><td data-label="Can a reviewer change it?">Only the sample details</td></tr>
+        <tr><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Meaning">Calculated from the particle's outline and the sheet's scale</td><td data-label="Can a reviewer change it?">No. Redraw the outline instead, and the app measures again.</td></tr>
+        <tr><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Meaning">Calculated from other columns</td><td data-label="Can a reviewer change it?">No</td></tr>
+        <tr><td data-label="Kind"><span class="kind kind-classified">Classified</span></td><td data-label="Meaning">A category picked by rules (later a model), with a confidence</td><td data-label="Can a reviewer change it?">Yes. The app's first answer is kept in <code>*_original</code>.</td></tr>
+        <tr><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Meaning">What a person did, filled in automatically</td><td data-label="Can a reviewer change it?">Set by reviewing</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="particles">particles.csv, column by column</h2>
+    <p>The columns appear in this order in the file.</p>
+
+    <h3 id="ids">Who and where</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Unit</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="sample_id"><td data-label="Column"><code>sample_id</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">The sample ID typed at upload, e.g. <code>S042</code></td></tr>
+        <tr data-col="picture_label"><td data-label="Column"><code>picture_label</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Sample ID plus photo number, e.g. <code>S042-P01</code>; shown on the overlay</td></tr>
+        <tr data-col="image_id"><td data-label="Column"><code>image_id</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">File name plus a short fingerprint of the file, e.g. <code>IMG_0412-3f9c21ab</code>: tells two photos with the same name apart</td></tr>
+        <tr data-col="photo_file"><td data-label="Column"><code>photo_file</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">The photo's file name</td></tr>
+        <tr data-col="particle_id"><td data-label="Column"><code>particle_id</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">The printed box label, e.g. <code>B4</code> (row letter, column number). Two pieces in one box become <code>B4-1</code>, <code>B4-2</code>.</td></tr>
+        <tr data-col="particle_ref"><td data-label="Column"><code>particle_ref</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning"><code>picture_label</code> + <code>particle_id</code>, e.g. <code>S042-P01-B4</code>: unique across the whole sample. Use it to match rows to crops.</td></tr>
+        <tr data-col="crop_file"><td data-label="Column"><code>crop_file</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">The particle's picture, e.g. <code>crops/S042-P01-B4.png</code></td></tr>
+        <tr data-col="date"><td data-label="Column"><code>date</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Date entered at upload</td></tr>
+        <tr data-col="operator"><td data-label="Column"><code>operator</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Who took the photos</td></tr>
+        <tr data-col="lab"><td data-label="Column"><code>lab</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Lab or group</td></tr>
+        <tr data-col="setup"><td data-label="Column"><code>setup</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Camera and lighting, e.g. <code>phone, overhead</code></td></tr>
+        <tr data-col="site"><td data-label="Column"><code>site</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Where the sample came from. The five sample details repeat on every row, so files from different labs can be combined.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="location">Position on the sheet</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Unit</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="centroid_x_px centroid_y_px"><td data-label="Column"><code>centroid_x_px</code>, <code>centroid_y_px</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">px</td><td data-label="Meaning">Centre of the outline, in pixels of the corrected (flattened) photo</td></tr>
+        <tr data-col="bbox_x_px bbox_y_px bbox_w_px bbox_h_px"><td data-label="Column"><code>bbox_x_px</code>, <code>bbox_y_px</code>, <code>bbox_w_px</code>, <code>bbox_h_px</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">px</td><td data-label="Meaning">The smallest upright box around the outline: left, top, width, height</td></tr>
+        <tr data-col="centroid_x_mm centroid_y_mm"><td data-label="Column"><code>centroid_x_mm</code>, <code>centroid_y_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm</td><td data-label="Meaning">The centre in mm from the top-left of the grid</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="size">Size</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Unit</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="length_mm"><td data-label="Column"><code>length_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm</td><td data-label="Meaning"><strong>The main size.</strong> Longest distance across the particle (ImageJ's Feret).</td></tr>
+        <tr data-col="width_mm"><td data-label="Column"><code>width_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm</td><td data-label="Meaning">Narrowest distance across (ImageJ's MinFeret). Empty when the particle is too thin to measure (see <code>flag_width_unresolved</code>).</td></tr>
+        <tr data-col="area_mm2"><td data-label="Column"><code>area_mm2</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm²</td><td data-label="Meaning">Area inside the outline (ImageJ's Area)</td></tr>
+        <tr data-col="perimeter_mm"><td data-label="Column"><code>perimeter_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm</td><td data-label="Meaning">Length of the outline, as ImageJ computes it (Perim.)</td></tr>
+        <tr data-col="ced_mm"><td data-label="Column"><code>ced_mm</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Unit">mm</td><td data-label="Meaning">Circle-equivalent diameter: the diameter of a circle with the same area</td></tr>
+        <tr data-col="fiber_length_mm"><td data-label="Column"><code>fiber_length_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm</td><td data-label="Meaning">Length along a fiber's centre line, so a curved fiber isn't under-measured. Fibers only; empty otherwise.</td></tr>
+        <tr data-col="size_length_source"><td data-label="Column"><code>size_length_source</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Unit"></td><td data-label="Meaning">Which length the size class uses: <code>fiber_length</code> for fibers, <code>max_feret</code> otherwise</td></tr>
+        <tr data-col="size_class"><td data-label="Column"><code>size_class</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Unit">mm</td><td data-label="Meaning">The length sorted into <code>&lt;0.5</code>, <code>0.5-1</code>, <code>1-2</code>, <code>2-5</code> or <code>&gt;5</code>. Each class includes its lower bound (exactly 1.0 mm is <code>1-2</code>). <code>&gt;5</code> is above the usual 5 mm microplastic limit.</td></tr>
+        <tr data-col="length_mm_outer length_mm_inner"><td data-label="Column"><code>length_mm_outer</code>, <code>length_mm_inner</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm</td><td data-label="Meaning">The length with the edge drawn a little further out and in. Used by <a href="#size-check">the size check</a>.</td></tr>
+        <tr data-col="width_mm_outer width_mm_inner"><td data-label="Column"><code>width_mm_outer</code>, <code>width_mm_inner</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm</td><td data-label="Meaning">The same for the width</td></tr>
+        <tr data-col="size_uncertainty"><td data-label="Column"><code>size_uncertainty</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Unit">ratio</td><td data-label="Meaning">How much the length depends on where the edge is drawn. Near 0 for a crisp particle. See <a href="#size-check">the size check</a>.</td></tr>
+        <tr data-col="convex_area_mm2 convex_perimeter_mm"><td data-label="Column"><code>convex_area_mm2</code>, <code>convex_perimeter_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Unit">mm², mm</td><td data-label="Meaning">Area and perimeter of the outline with its dents filled in (the convex hull, like a rubber band round it)</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Every size depends on the scale (<code>mm_per_px</code>), read from the corner markers and checked
+      against the paper's edges and the printed 100 mm line. A wrong scale would make every size wrong by the same
+      factor, which is why the scale is checked three ways.</p>
+
+    <h3 id="shape">Shape (no units)</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Range</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="aspect_ratio"><td data-label="Column"><code>aspect_ratio</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">≥ 1</td><td data-label="Meaning">Long ÷ short axis of the fitted ellipse (ImageJ's AR). 1 = as wide as long.</td></tr>
+        <tr data-col="circularity"><td data-label="Column"><code>circularity</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">0–1</td><td data-label="Meaning">4π × area ÷ perimeter² (ImageJ's Circ.). 1 = a perfect circle; low for long or jagged particles.</td></tr>
+        <tr data-col="solidity"><td data-label="Column"><code>solidity</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">0–1</td><td data-label="Meaning">Area ÷ convex area (ImageJ's Solidity). 1 = no dents; low suggests an irregular fragment or two particles touching.</td></tr>
+        <tr data-col="roundness"><td data-label="Column"><code>roundness</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">0–1</td><td data-label="Meaning">4 × area ÷ (π × long axis²) (ImageJ's Round)</td></tr>
+        <tr data-col="major_mm minor_mm"><td data-label="Column"><code>major_mm</code>, <code>minor_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">mm</td><td data-label="Meaning">Long and short axes of the fitted ellipse (ImageJ's Major and Minor)</td></tr>
+        <tr data-col="feret_ratio"><td data-label="Column"><code>feret_ratio</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">≥ 1</td><td data-label="Meaning"><code>length_mm</code> ÷ <code>width_mm</code>. The fiber rule uses it (3 or more).</td></tr>
+        <tr data-col="perimeter_subpixel_mm"><td data-label="Column"><code>perimeter_subpixel_mm</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">mm</td><td data-label="Meaning">Perimeter of a smoother, finer-than-a-pixel outline: more accurate than ImageJ's, kept alongside it</td></tr>
+        <tr data-col="circularity_subpixel"><td data-label="Column"><code>circularity_subpixel</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">0–1</td><td data-label="Meaning">Circularity from that perimeter; usually about 0.08–0.10 higher than ImageJ's</td></tr>
+        <tr data-col="solidity_subpixel"><td data-label="Column"><code>solidity_subpixel</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">0–1</td><td data-label="Meaning">Solidity of the finer outline. Close to 1 for a round particle of any size (ImageJ's reads low on small round particles). The pellet rule uses it.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="colour">Colour</h3>
+    <p>All colour values are taken inside the outline (one edge pixel in), after the photo is white-balanced on the
+      sheet's white patch.</p>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Range</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="color_L color_a color_b"><td data-label="Column"><code>color_L</code>, <code>color_a</code>, <code>color_b</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">L 0–100</td><td data-label="Meaning">Mean colour in CIE Lab: L = lightness, a = green (−) to red (+), b = blue (−) to yellow (+). The colour rules use these.</td></tr>
+        <tr data-col="color_L_sd color_a_sd color_b_sd"><td data-label="Column"><code>color_L_sd</code>, <code>color_a_sd</code>, <code>color_b_sd</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range"></td><td data-label="Meaning">How much the colour varies across the particle. High suggests a multicolour particle.</td></tr>
+        <tr data-col="color_hex"><td data-label="Column"><code>color_hex</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range"></td><td data-label="Meaning">The mean colour as a hex code, e.g. <code>#3a6fb0</code>, for a quick look</td></tr>
+        <tr data-col="color_R color_G color_B"><td data-label="Column"><code>color_R</code>, <code>color_G</code>, <code>color_B</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">0–255</td><td data-label="Meaning">Mean red, green and blue</td></tr>
+        <tr data-col="color_H color_S color_V"><td data-label="Column"><code>color_H</code>, <code>color_S</code>, <code>color_V</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">H 0–360°, S and V 0–255</td><td data-label="Meaning">Mean hue, saturation and value</td></tr>
+        <tr data-col="opacity"><td data-label="Column"><code>opacity</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">0–1</td><td data-label="Meaning">How much of the printed background the particle hides: 0 = fully see-through, 1 = opaque. Tells clear from white, and finds films.</td></tr>
+        <tr data-col="color_secondary"><td data-label="Column"><code>color_secondary</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range"></td><td data-label="Meaning">The second most common colour class inside the particle, if any</td></tr>
+        <tr data-col="color_secondary_fraction"><td data-label="Column"><code>color_secondary_fraction</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">0–1</td><td data-label="Meaning">Share of the particle in that second colour. At 0.20 or more (and clearly different) the label becomes <code>multicolor</code>.</td></tr>
+        <tr data-col="color_label"><td data-label="Column"><code>color_label</code></td><td data-label="Kind"><span class="kind kind-classified">Classified</span></td><td data-label="Range"></td><td data-label="Meaning">One of the <a href="#values">13 colour classes</a>; the corrected value if a reviewer changed it</td></tr>
+        <tr data-col="color_confidence"><td data-label="Column"><code>color_confidence</code></td><td data-label="Kind"><span class="kind kind-classified">Classified</span></td><td data-label="Range">0–1</td><td data-label="Meaning">Share of the particle's pixels that agree with the label. Low = borderline colour, worth a look.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="morphology">Shape class</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Range</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="morphology_label"><td data-label="Column"><code>morphology_label</code></td><td data-label="Kind"><span class="kind kind-classified">Classified</span></td><td data-label="Range"></td><td data-label="Meaning">One of the <a href="#values">7 shape classes</a>; the corrected value if a reviewer changed it</td></tr>
+        <tr data-col="morphology_source"><td data-label="Column"><code>morphology_source</code></td><td data-label="Kind"><span class="kind kind-classified">Classified</span></td><td data-label="Range"></td><td data-label="Meaning">What decided it: <code>rule</code> now, <code>model</code> once the image model exists</td></tr>
+        <tr data-col="morphology_confidence"><td data-label="Column"><code>morphology_confidence</code></td><td data-label="Kind"><span class="kind kind-classified">Classified</span></td><td data-label="Range">0–1</td><td data-label="Meaning">How clearly the rule's limits were passed (later: the model's probability)</td></tr>
+        <tr data-col="morphology_runner_up morphology_runner_up_confidence"><td data-label="Column"><code>morphology_runner_up</code>, <code>morphology_runner_up_confidence</code></td><td data-label="Kind"><span class="kind kind-classified">Classified</span></td><td data-label="Range">0–1</td><td data-label="Meaning">The second choice and its probability. Empty until the image model exists.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="flag-cols">Flags</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Range</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="contrast"><td data-label="Column"><code>contrast</code></td><td data-label="Kind"><span class="kind kind-measured">Measured</span></td><td data-label="Range">0–255</td><td data-label="Meaning">How much the particle stands out from its own box (the middle value of the difference inside it). Behind <code>flag_low_contrast</code>.</td></tr>
+        <tr data-col="flag_*"><td data-label="Column"><code>flag_…</code> (12 columns)</td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range">True/False</td><td data-label="Meaning">One column per flag; <a href="#flags">what each one means</a></td></tr>
+        <tr data-col="review_reason"><td data-label="Column"><code>review_reason</code></td><td data-label="Kind"><span class="kind kind-derived">Derived</span></td><td data-label="Range"></td><td data-label="Meaning">Every flag that is True, without <code>flag_</code>, separated by semicolons, e.g. <code>line;size_uncertain</code>. Empty = nothing flagged.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="review">Review</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Range</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="review_status"><td data-label="Column"><code>review_status</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range"></td><td data-label="Meaning"><code>auto</code>, <code>confirmed</code>, <code>corrected</code> or <code>rejected</code> (<a href="#values">what each means</a>)</td></tr>
+        <tr data-col="color_label_original morphology_label_original"><td data-label="Column"><code>color_label_original</code>, <code>morphology_label_original</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range"></td><td data-label="Meaning">The app's first answer, when a reviewer changed it; empty if unchanged</td></tr>
+        <tr data-col="outline_edited"><td data-label="Column"><code>outline_edited</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range">True/False</td><td data-label="Meaning">The outline was redrawn, split or merged; the measurements come from the new outline</td></tr>
+        <tr data-col="derived_from"><td data-label="Column"><code>derived_from</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range"></td><td data-label="Meaning">On a row made by splitting or merging: the <code>particle_ref</code>(s) it replaces. Those rows stay in the file, marked rejected.</td></tr>
+        <tr data-col="tar_like"><td data-label="Column"><code>tar_like</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range">True/False</td><td data-label="Meaning">Ticked by a reviewer for tar-like particles. The app never decides this.</td></tr>
+        <tr data-col="reviewed_by reviewer_role reviewed_at"><td data-label="Column"><code>reviewed_by</code>, <code>reviewer_role</code>, <code>reviewed_at</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range"></td><td data-label="Meaning">Who reviewed (the name given, or the Google account's name), <code>expert</code> or <code>community</code> (chosen by the reviewer), and when (UTC)</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="lab">Lab results and provenance</h3>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Kind</th><th>Unit</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="polymer_confirmed polymer_method"><td data-label="Column"><code>polymer_confirmed</code>, <code>polymer_method</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Always empty from the app. For the lab to fill in from FTIR or Raman.</td></tr>
+        <tr data-col="background_type"><td data-label="Column"><code>background_type</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning"><code>white_grid</code>, <code>black_grid</code> or <code>checkerboard</code>, read from the corner markers</td></tr>
+        <tr data-col="mm_per_px"><td data-label="Column"><code>mm_per_px</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit">mm/px</td><td data-label="Meaning">The scale of the corrected photo</td></tr>
+        <tr data-col="scale_source"><td data-label="Column"><code>scale_source</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Where the scale came from (<a href="#values">values</a>)</td></tr>
+        <tr data-col="app_version color_rules_version model_version"><td data-label="Column"><code>app_version</code>, <code>color_rules_version</code>, <code>model_version</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Versions of the app, the colour rules and the image model (empty until it exists), so every number and label can be traced</td></tr>
+        <tr data-col="processed_at"><td data-label="Column"><code>processed_at</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">When the photo was measured (UTC, e.g. <code>2026-12-03T14:05:00+00:00</code>)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="size-check">The size check</h2>
+    <p>A particle's edge in a photo is never a sharp step: brightness fades from the background to the particle over a
+      few pixels. MIPPR draws the outline where the change is <strong>halfway</strong> (50%). To see how much the size
+      depends on that choice, it also draws the edge at <strong>40%</strong> (a little further out) and
+      <strong>60%</strong> (a little further in), and measures the length each time.</p>
+    <figure class="edge-figure">
+      <svg viewBox="0 0 600 210" role="img" aria-labelledby="edge-title edge-desc">
+        <title id="edge-title">Where the edge is drawn, for a crisp and a soft particle</title>
+        <desc id="edge-desc">Two brightness profiles across a particle's edge. The crisp one rises steeply, so the 40%, 50% and 60% crossings are close together. The soft one rises slowly, so the crossings are far apart and the measured size changes more.</desc>
+        <g class="axis">
+          <line x1="40" y1="170" x2="540" y2="170"/>
+          <line x1="40" y1="20" x2="40" y2="170"/>
+          <text x="290" y="200" text-anchor="middle">position across the edge (background → particle)</text>
+          <text x="32" y="174" text-anchor="end">0%</text>
+          <text x="32" y="24" text-anchor="end">100%</text>
+        </g>
+        <g class="levels">
+          <line x1="40" y1="110" x2="540" y2="110"/><text x="545" y="113">40%</text>
+          <line x1="40" y1="95" x2="540" y2="95"/><text x="545" y="98">50%</text>
+          <line x1="40" y1="80" x2="540" y2="80"/><text x="545" y="83">60%</text>
+        </g>
+        <path class="crisp" d="M40 170 L270 170 C288 170 292 20 310 20 L540 20"/>
+        <path class="soft" d="M40 170 L130 170 C230 170 350 20 450 20 L540 20"/>
+        <g class="crisp-pts"><circle cx="287.8" cy="110" r="4"/><circle cx="290" cy="95" r="4"/><circle cx="292.2" cy="80" r="4"/></g>
+        <g class="soft-pts"><circle cx="267.9" cy="110" r="4"/><circle cx="290" cy="95" r="4"/><circle cx="312.1" cy="80" r="4"/></g>
+        <text class="crisp-label" x="320" y="44">crisp edge: crossings close together</text>
+        <text class="soft-label" x="330" y="150">soft edge: crossings far apart</text>
+      </svg>
+    </figure>
+    <p>Then:</p>
+    <p class="formula"><code>size_uncertainty</code> = (<code>length_mm_outer</code> − <code>length_mm_inner</code>) ÷ <code>length_mm</code></p>
+    <ul>
+      <li><strong>Near 0</strong>: a crisp, high-contrast particle. Where exactly the edge is drawn hardly changes its size.</li>
+      <li><strong>Above 0.10</strong> (a 10% swing): <code>flag_size_uncertain</code> is set, and the particle goes to
+        the front of the review list. Typical causes: a blurry photo, a clear or faint particle, a very small particle,
+        or the thin fading ends of a fiber.</li>
+    </ul>
+    <p>It is a warning sign, not an error bar: it says the size is sensitive, not by how much it is wrong. The 0.10
+      limit is provisional, to be set from the lab's labelled particles (which values really go with wrong sizes).
+      Example: <code>length_mm</code> 2.00, outer 2.06, inner 1.96 → (2.06 − 1.96) ÷ 2.00 = 0.05, not flagged.</p>
+
+    <h2 id="flags">Flags</h2>
+    <p>A flag is a reason to look at a particle, not an error. Flagged particles come first in the review list;
+      <strong>nothing is ever removed</strong> because of a flag. After you confirm a flagged particle the flag stays
+      in the file, so you can see what was checked.</p>
+    <table class="guide flags">
+      <thead><tr><th>Flag</th><th>Set when</th><th>Why it matters, and what to do</th></tr></thead>
+      <tbody>
+        <tr data-col="flag_size_uncertain"><td data-label="Flag"><code>flag_size_uncertain</code></td><td data-label="Set when"><code>size_uncertainty</code> above 0.10 <span class="prov">provisional</span></td><td data-label="Why it matters, and what to do">The size depends on where the edge is drawn (<a href="#size-check">size check</a>). Check the outline; retake the photo if it's blurry.</td></tr>
+        <tr data-col="flag_low_contrast"><td data-label="Flag"><code>flag_low_contrast</code></td><td data-label="Set when"><code>contrast</code> under 100 (of 255) <span class="prov">provisional</span></td><td data-label="Why it matters, and what to do">The particle barely stands out, so part of it may be missing from the outline. Redraw it, or photograph it on a background that contrasts more.</td></tr>
+        <tr data-col="flag_line"><td data-label="Flag"><code>flag_line</code></td><td data-label="Set when">The outline reaches a printed line (plus 0.25 mm), a checkerboard square's edge, or the box's printed label</td><td data-label="Why it matters, and what to do">Part of the particle may be hidden by the line. Common for long fibers crossing into the next box; they are kept in one piece. Check the outline.</td></tr>
+        <tr data-col="flag_multi_blob"><td data-label="Flag"><code>flag_multi_blob</code></td><td data-label="Set when">More than one piece in the same box</td><td data-label="Why it matters, and what to do">Each piece gets its own row (<code>B4-1</code>, <code>B4-2</code>). If they're one broken particle, merge them; if dust, reject it.</td></tr>
+        <tr data-col="flag_merged"><td data-label="Flag"><code>flag_merged</code></td><td data-label="Set when"><code>solidity</code> under 0.75 <span class="prov">provisional</span></td><td data-label="Why it matters, and what to do">Deep dents in the shape: maybe two particles touching. Split it if so.</td></tr>
+        <tr data-col="flag_edge"><td data-label="Flag"><code>flag_edge</code></td><td data-label="Set when">The outline is within 3 px of the edge of the grid or the photo</td><td data-label="Why it matters, and what to do">The particle may be cut off, so its size would be too small.</td></tr>
+        <tr data-col="flag_near_cutoff"><td data-label="Flag"><code>flag_near_cutoff</code></td><td data-label="Set when"><code>length_mm</code> between 0.45 and 0.55</td><td data-label="Why it matters, and what to do">Within 10% of the 500 µm sieve size, where sizes are least certain (a 0.5 mm particle is only 5–7 pixels across). It may or may not belong in the &gt;500 µm fraction.</td></tr>
+        <tr data-col="flag_min_width"><td data-label="Flag"><code>flag_min_width</code></td><td data-label="Set when"><code>width_mm</code> under 0.5</td><td data-label="Why it matters, and what to do">Narrower than the sieve's mesh, so it could have passed through lengthwise. Usual for fibers.</td></tr>
+        <tr data-col="flag_width_unresolved"><td data-label="Flag"><code>flag_width_unresolved</code></td><td data-label="Set when">Width under about 2 pixels</td><td data-label="Why it matters, and what to do">Too thin to measure its width from the photo (most fibers); <code>width_mm</code> is left empty. The length is still measured.</td></tr>
+        <tr data-col="flag_scale"><td data-label="Flag"><code>flag_scale</code></td><td data-label="Set when">A corner marker wasn't found, or the scale was corrected for the printer</td><td data-label="Why it matters, and what to do">The scale came from fewer markers or was corrected; see <code>scale_source</code>. Check the 100 mm line was printed at actual size.</td></tr>
+        <tr data-col="flag_bundle"><td data-label="Flag"><code>flag_bundle</code></td><td data-label="Set when">Ticked by a reviewer</td><td data-label="Why it matters, and what to do">A fiber bundle (several fibers together), labelled fiber.</td></tr>
+        <tr data-col="flag_low_confidence"><td data-label="Flag"><code>flag_low_confidence</code></td><td data-label="Set when">Not used yet: always empty</td><td data-label="Why it matters, and what to do">Will mark a colour or shape label the app is unsure of, once the limit is set from labelled data.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="photo-checks">Photo checks</h2>
+    <p>Each photo is checked before its particles are measured. The checks are shown in the app and saved in
+      <code>run.json</code> (each with its code, message, measured value and limit). Only a photo with <strong>no
+      sheet found</strong> is refused (no markers, or too few to find the sheet); for every other problem the photo is still measured, with a warning, and
+      retaking it is usually best.</p>
+    <table class="guide checks">
+      <thead><tr><th>Code</th><th>Set when</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr data-col="no_markers"><td data-label="Code"><code>no_markers</code></td><td data-label="Set when">No MIPPR sheet found in the photo. <strong>The photo is refused.</strong></td><td data-label="What to do">Photograph on a printed MIPPR sheet with the whole sheet and all four black corner squares in view.</td></tr>
+        <tr data-col="marker_missing"><td data-label="Code"><code>marker_missing</code></td><td data-label="Set when">Some corner markers weren't found</td><td data-label="What to do">Keep all four corner squares in the photo, uncovered and in focus.</td></tr>
+        <tr data-col="low_resolution"><td data-label="Code"><code>low_resolution</code></td><td data-label="Set when">Fewer than 10 pixels per mm (a 0.5 mm particle would be under 5 pixels across)</td><td data-label="What to do">Use the camera's full resolution, no zoom, and fill the frame with the sheet.</td></tr>
+        <tr data-col="blurry"><td data-label="Code"><code>blurry</code></td><td data-label="Set when">The printed lines' edges are spread over more than 0.3 mm</td><td data-label="What to do">Hold the phone still, tap the sheet to focus, use more light.</td></tr>
+        <tr data-col="too_dark"><td data-label="Code"><code>too_dark</code></td><td data-label="Set when">The white patch is darker than 110 (of 255)</td><td data-label="What to do">Add light; no flash.</td></tr>
+        <tr data-col="overexposed"><td data-label="Code"><code>overexposed</code></td><td data-label="Set when">More than 10% of the boxes are pure white</td><td data-label="What to do">Less light, or tap the sheet to set the exposure. Pale particles disappear otherwise.</td></tr>
+        <tr data-col="glare"><td data-label="Code"><code>glare</code></td><td data-label="Set when">A bright, colourless spot of 0.5 mm² or more inside a box</td><td data-label="What to do">Move the light to the side or use diffuse light; no flash.</td></tr>
+        <tr data-col="uneven_light"><td data-label="Code"><code>uneven_light</code></td><td data-label="Set when">The darkest boxes get less than 60% of the light of the brightest</td><td data-label="What to do">Light the sheet evenly; keep your shadow and the phone's off it.</td></tr>
+        <tr data-col="color_cast"><td data-label="Code"><code>color_cast</code></td><td data-label="Set when">The grey patch is still tinted after white balance (channels differ by more than 15)</td><td data-label="What to do">Use one kind of light (daylight or one lamp), not a mix. Colour labels may be off.</td></tr>
+        <tr data-col="printer_scaled"><td data-label="Code"><code>printer_scaled</code></td><td data-label="Set when">The paper's edges or the 100 mm line show the printer resized the sheet by more than 1%</td><td data-label="What to do">Sizes were corrected automatically. Next time print at "actual size" / 100%.</td></tr>
+      </tbody>
+    </table>
+    <p>Files over 60 MB or photos over 60 megapixels are not processed, since everything runs in your browser.</p>
+
+    <h2 id="values">Allowed values</h2>
+    <h3>review_status</h3>
+    <table class="guide">
+      <tbody>
+        <tr><td><code>auto</code></td><td>Not reviewed: exactly what the app found</td></tr>
+        <tr><td><code>confirmed</code></td><td>A person checked it and agreed</td></tr>
+        <tr><td><code>corrected</code></td><td>A person changed the colour, shape class or outline (the first answer is in <code>*_original</code>)</td></tr>
+        <tr><td><code>rejected</code></td><td>Not a particle (dust, a shadow) or replaced by a split or merge. Kept in <code>particles.csv</code>, left out of <code>summary.csv</code> and the charts.</td></tr>
+      </tbody>
+    </table>
+    <h3>color_label (13 classes)</h3>
+    <p><code>clear</code>, <code>white</code>, <code>black</code>, <code>grey</code>, <code>blue</code>, <code>green</code>,
+      <code>red</code>, <code>yellow</code>, <code>orange</code>, <code>brown</code>, <code>pink</code>, <code>purple</code>,
+      <code>multicolor</code>. A reviewer may also set <code>unknown</code>. How they're decided: <a href="help.html#colour">How it works</a>.</p>
+    <h3>morphology_label (7 classes)</h3>
+    <p><code>fragment</code>, <code>rubbery_fragment</code>, <code>fiber</code>, <code>film</code>, <code>foam</code>,
+      <code>pellet</code>, <code>other</code>. Fiber, pellet and film are decided by rules now; fragment when no rule
+      applies; rubbery fragment, foam and other are set by reviewers until the image model exists.
+      Definitions: <a href="help.html#shape">How it works</a>.</p>
+    <h3>scale_source</h3>
+    <table class="guide">
+      <tbody>
+        <tr><td><code>markers</code></td><td>From the four corner markers (the usual case)</td></tr>
+        <tr><td><code>paper_edges</code></td><td>The printer resized the sheet by more than 1%; corrected from the paper's four edges (Letter and A4 are standard sizes)</td></tr>
+        <tr><td><code>user_corrected</code></td><td>The printed 100 mm line measured differently and its true length was typed in (this wins over the paper edges)</td></tr>
+      </tbody>
+    </table>
+    <h3>size_class</h3>
+    <p><code>&lt;0.5</code>, <code>0.5-1</code>, <code>1-2</code>, <code>2-5</code>, <code>&gt;5</code> (mm, by
+      <code>length_mm</code>, or <code>fiber_length_mm</code> for fibers; each includes its lower bound).</p>
+
+    <h2 id="summary">summary.csv</h2>
+    <p>One row per sample, calculated only from <code>particles.csv</code>, <strong>leaving out rejected particles</strong>.
+      Labels are the corrected ones where a reviewer changed them.</p>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="s:sample_id"><td data-label="Column"><code>sample_id</code></td><td data-label="Meaning">The sample</td></tr>
+        <tr data-col="s:n_images s:n_particles"><td data-label="Column"><code>n_images</code>, <code>n_particles</code></td><td data-label="Meaning">Number of photos, and of particles kept (not rejected)</td></tr>
+        <tr data-col="s:count_*"><td data-label="Column"><code>count_fragment</code> … <code>count_other</code> (7)</td><td data-label="Meaning">Particles of each shape class</td></tr>
+        <tr data-col="s:count_color_*"><td data-label="Column"><code>count_color_clear</code> … <code>count_color_multicolor</code> (13)</td><td data-label="Meaning">Particles of each colour class</td></tr>
+        <tr data-col="s:count_size_*"><td data-label="Column"><code>count_size_&lt;0.5</code> … <code>count_size_&gt;5</code> (5)</td><td data-label="Meaning">Particles in each size class</td></tr>
+        <tr data-col="s:length_mm_median s:length_mm_min s:length_mm_max"><td data-label="Column"><code>length_mm_median</code>, <code>length_mm_min</code>, <code>length_mm_max</code></td><td data-label="Meaning">Middle, smallest and largest length (mm)</td></tr>
+        <tr data-col="s:n_reviewed"><td data-label="Column"><code>n_reviewed</code></td><td data-label="Meaning">Particles a person looked at (status not <code>auto</code>)</td></tr>
+        <tr data-col="s:n_corrected"><td data-label="Column"><code>n_corrected</code></td><td data-label="Meaning">Particles a person corrected</td></tr>
+        <tr data-col="s:pct_human_confirmed"><td data-label="Column"><code>pct_human_confirmed</code></td><td data-label="Meaning">Percentage of kept particles that a person confirmed or corrected (0–100)</td></tr>
+        <tr data-col="s:n_flag_*"><td data-label="Column"><code>n_flag_edge</code> … <code>n_flag_bundle</code> (12)</td><td data-label="Meaning">Kept particles with each <a href="#flags">flag</a></td></tr>
+        <tr data-col="s:app_version s:color_rules_version s:model_version"><td data-label="Column"><code>app_version</code>, <code>color_rules_version</code>, <code>model_version</code></td><td data-label="Meaning">The versions used (several, separated by semicolons, if the sample's photos were measured with different versions)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="run">run.json</h2>
+    <p>A record of the run for reproducing it, in JSON (open it in any text editor or a browser). The parts most
+      people need:</p>
+    <table class="guide">
+      <tbody>
+        <tr><td>Versions and settings</td><td>The app, colour-rule and model versions, and every setting used</td></tr>
+        <tr><td>Per photo</td><td>Background type, paper size, scale and where it came from, the printer's scale from the paper's edges, white balance, the colour patches as photographed (a record of that printout under that light; not used to correct colour)</td></tr>
+        <tr><td><code>quality</code></td><td>The <a href="#photo-checks">photo checks</a>' problems (code, message, value, limit) and the values measured</td></tr>
+        <tr><td>Review decisions</td><td>Every confirm, reject, relabel, tag, split, merge and redraw, in order, with who and when</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="provisional">Values still provisional</h2>
+    <p>These are starting values. They will be set from the lab's labelled particles photographed on the sheets, and
+      changed only in a new, versioned release (the version columns say which values a file used):</p>
+    <ul>
+      <li>Flag limits: size uncertainty 0.10, low contrast 100, merged solidity 0.75; the low-confidence limit is not set yet.</li>
+      <li>The colour rules (<code>color_rules_version</code>) and the fiber, pellet and film rules.</li>
+      <li>The image model for fragment, rubbery fragment and foam does not exist yet (<code>model_version</code> is empty).</li>
+    </ul>
+    <p>The full technical dictionary, with how each column is computed and why, is
+      <a href="https://github.com/DylanSidhu03/MIPPR/blob/claude/repo-access-600pt5/docs/OUTPUT_CSV.md" rel="noopener">docs/OUTPUT_CSV.md</a>.</p>
+  </main>
+  <footer class="doc">
+    <p>Visual classification only: whether a particle is plastic, and its polymer type, are not tested.</p>
+    <p>MIPPR v<span data-app-version>0.1.0</span> · <a href="index.html">The app</a> · <a href="help.html">How it works</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">Report a problem</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR" rel="noopener">Source code</a></p>
+    <p>Code: <a href="https://opensource.org/license/mit" rel="noopener">MIT licence</a>. Contributed photos and labels:
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
+      Moore Institute for Plastic Pollution Research and the University of San Francisco.</p>
+  </footer>
+  <script type="module" src="src/footer.js"></script>
+  <script type="module" src="src/dataguide.js"></script>
+</body>
+</html>

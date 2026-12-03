@@ -20,7 +20,7 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist, { recursive: true });
 
 // The page: the backgrounds move from ../backgrounds/ (repo layout) to backgrounds/ (site root).
-for (const page of ["index.html", "app.html", "help.html"]) {
+for (const page of ["index.html", "app.html", "help.html", "data.html"]) {
   const html = readFileSync(join(web, page), "utf8").replaceAll('href="../backgrounds/', 'href="backgrounds/');
   writeFileSync(join(dist, page), html);
 }
@@ -64,6 +64,9 @@ writeFileSync(join(dist, "_headers"), `/*
   Cache-Control: no-cache
 
 /help.html
+  Cache-Control: no-cache
+
+/data.html
   Cache-Control: no-cache
 
 /app.html

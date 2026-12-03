@@ -17,6 +17,7 @@ Versions follow `pipeline/mippr/__init__.py` and `web/src/version.js`. `main` ho
 - **Continue on another device**: *Send to my Google Drive for later* uploads photos and their sample details to `MIPPR/Inbox`; *Open from Google Drive* on another device (same Google account) lists those photos to measure, and saved sessions to reopen.
 
 ### Data
+- **Data guide** (`data.html`, linked from every page and the results): what every file, `particles.csv` and `summary.csv` column, flag and photo check means, the size check explained with a figure, the allowed values, and which limits are still provisional. Search box, and a download of the guide as a CSV data dictionary. A test (`web/tests/dataguide.test.mjs`) fails if a column, flag or photo check the app writes is missing from it.
 - `training/gather_shared.py`: gathers the folders people shared with the lab into one versioned snapshot (newest save of each photo wins; manifest with a sha256), ready for `training/build_dataset.py`.
 - `docs/LATER.md`: features offered and not chosen yet, as questions for the advisor.
 - `CONTRIBUTING.md` and this changelog.
