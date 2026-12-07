@@ -212,6 +212,15 @@ try {
   await fakeRelay(page.context());
   await page.goto(pageUrl("app.html"));
   await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
+  // The first-time tour: four steps, each pointing at its part of the page; Done remembers it.
+  assert.match(await page.textContent("#tour"), /1 of 4/);
+  assert.equal(await page.$$eval(".tour-target", (els) => els.length), 1);
+  for (let i = 0; i < 3; i++) await page.click('#tour [data-tour="next"]');
+  assert.match(await page.textContent("#tour"), /4 of 4/);
+  assert.equal(await page.getAttribute("#run", "class") ?? "", "tour-target");
+  await page.click('#tour [data-tour="done"]');
+  assert.equal(await page.isHidden("#tour"), true);
+  assert.equal(await page.$$eval(".tour-target", (els) => els.length), 0);
   await page.fill("input[name=sampleId]", "S042");
   await page.fill("input[name=sample_amount]", "20");
   await page.selectOption("select[name=sample_unit]", "L");
@@ -564,6 +573,7 @@ try {
   await page.goto(pageUrl("app.html"));
   await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
   assert.equal(await page.isHidden("#resume"), true);
+  assert.equal(await page.isHidden("#tour"), true); // finished once, not shown again
   await page.click("#sign-out");
   assert.match(await page.textContent("#account-text"), /Not signed in/);
 
@@ -575,10 +585,15 @@ try {
   await page.locator(".tips").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll(".tips img")].every((i) => i.complete), null, { timeout: 10000 });
   assert.equal(await page.$$eval(".tips img", (imgs) => imgs.filter((i) => i.naturalWidth > 0).length), 8);
+  // The privacy page (for Google's consent screen), linked from the help page's footer.
+  await page.click('footer a[href="privacy.html"]');
+  await page.waitForSelector("h3#google");
+  assert.match(await page.textContent("footer"), /MIPPR v\d+\.\d+\.\d+/);
+  assert.match(await page.textContent("main"), /Limited Use/);
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
     "undo, all-particles table, bulk confirm, gallery, charts, download, save to Google Drive and share (Google stood in for), " +
-    "the measuring tool, concentrations, a note, a procedural blank, duplicate photos, reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page and its photo examples");
+    "the measuring tool, concentrations, a note, a procedural blank, duplicate photos, reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the first-time tour, the main page's example, the help page and its photo examples, the privacy page");
 } finally {
   await browser.close();
   server?.close();

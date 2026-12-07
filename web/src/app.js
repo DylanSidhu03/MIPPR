@@ -17,6 +17,7 @@ import { apply } from "./review/corrections.js";
 import * as session from "./storage/session.js";
 import * as google from "./storage/google.js";
 import { setUpFeedback } from "./feedback.js";
+import { setUpTour } from "./tour.js";
 
 /** The demo photos behind "Try an example" (web/examples/, made by web/scripts/make_examples.py). */
 export const EXAMPLES = ["examples/example_white_grid.jpg", "examples/example_black_grid.jpg"];
@@ -430,6 +431,8 @@ async function main() {
     });
     return;
   }
+
+  if (!home) setUpTour();
 
   // ── Saving the session in this browser (app page) ─────────────────────────
   // A failure (private window, storage full or blocked) is shown once and saving stops.

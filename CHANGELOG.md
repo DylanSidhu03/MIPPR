@@ -16,6 +16,12 @@ Versions follow `pipeline/mippr/__init__.py` and `web/src/version.js`. `main` ho
 - **Use my phone as the camera**: the computer shows a QR code; the phone opens it, takes the photos with the live corner check, and each one arrives on the computer within seconds. No sign-in on either device. The photos pass through a small relay on the site's own Cloudflare Worker (`worker/index.js`, one Durable Object per pairing code, WebSocket hibernation; free plan) and are not stored. The QR code is drawn by the site's own encoder (`web/src/qr.js`), checked against OpenCV's QR reader. (A first version sent the photos through Google Drive, which needed sign-in on the phone; replaced the same day.)
 - **Continue on another device**: *Send to my Google Drive for later* uploads photos and their sample details to `MIPPR/Inbox`; *Open from Google Drive* on another device (same Google account) lists those photos to measure, and saved sessions to reopen.
 
+### Help and first use
+- **Quick tour** on the app page the first time it's opened: four steps (print a sheet, enter the sample, add the photos, measure and check), each pointing at its part of the page. Skip or Done remembers it in this browser; **Show the tour** brings it back.
+- **Good and bad photos** on the help page: eight example photos (good, blurry, too dark, too bright, glare, uneven light, a covered corner marker, too little detail), each with the app's own warning. Photo warnings in the app link to them.
+- **Privacy page** (`privacy.html`, linked from every footer and used on Google's sign-in consent screen): what stays in the browser and every case where data leaves it.
+- **Maintainer guide** (`docs/MAINTAINING.md`): the accounts the app depends on, routine jobs, releases and handing the project over.
+
 ### Reporting
 - **Concentrations**: enter the sample amount and unit (L, mL, m³, g, kg, m²) at upload; `summary.csv` adds `particles_per_unit`, and a new **`concentrations.csv`** gives every class's count per unit of sample. Also in `summary.html`, the Drive save and the Python pipeline (`grid` and `batch`, with `sample_amount` / `sample_unit` in the settings file).
 - **Procedural blanks**: tick *This is a procedural blank* for a control run; every other sample in the session gets the blanks' mean count taken off, overall and class by class (`*_blank_corrected` columns). Method provisional until confirmed with the lab.
