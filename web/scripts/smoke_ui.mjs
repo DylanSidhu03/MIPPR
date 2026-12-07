@@ -276,6 +276,20 @@ try {
   await page.mouse.up();
   assert.match(await page.textContent(".panel h3"), /^K9 .*corrected/);
 
+  // The measuring tool: two boxes across is 24 mm (boxes are 12 mm); it changes nothing.
+  const csvBefore = await page.evaluate(() => document.querySelector(".particles tbody").textContent);
+  await page.keyboard.press("d");
+  [x, y] = at(1, 3.5);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  [x, y] = at(3, 3.5);
+  await page.mouse.move(x, y, { steps: 4 });
+  await page.mouse.up();
+  const measured = Number((await page.textContent(".panel .error")).match(/^([\d.]+) mm/)[1]);
+  assert.ok(Math.abs(measured - 24) < 0.3, `measured ${measured} mm`);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.querySelector(".particles tbody").textContent), csvBefore);
+
   // Undo: reject a particle, then Ctrl+Z puts it back as it was.
   await page.locator("canvas").scrollIntoViewIfNeeded();
   await page.mouse.click(...at(1.5, 1.5)); // B2-3, the merged particle
@@ -560,7 +574,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
     "undo, all-particles table, bulk confirm, gallery, charts, download, save to Google Drive and share (Google stood in for), " +
-    "concentrations, a note, a procedural blank, duplicate photos, reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page");
+    "the measuring tool, concentrations, a note, a procedural blank, duplicate photos, reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page");
 } finally {
   await browser.close();
   server?.close();

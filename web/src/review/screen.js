@@ -10,9 +10,45 @@ const HINTS = {
   split: "Drag a line across the particle where it should be cut.",
   merge: "Click the other particle that is part of this one.",
   redraw: "Draw round the particle, holding the mouse button down; let go to finish.",
+  measure: "Drag between two points to measure the distance in mm. Esc or the button again to stop.",
 };
 
 const isTrue = (v) => v === true || v === "True";
+
+/** The measuring tool's line, with end ticks and its length. */
+function drawRuler(ctx, [[x0, y0], [x1, y1]], mm, width) {
+  const lw = Math.max(2, width / 450);
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+  const [nx, ny] = [-(y1 - y0) / len, (x1 - x0) / len]; // perpendicular, for the end ticks
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineCap = "round";
+  for (const [colour, w] of [["rgba(255,255,255,0.9)", lw * 2.6], ["#d6336c", lw]]) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    for (const [x, y] of [[x0, y0], [x1, y1]]) {
+      ctx.moveTo(x - nx * lw * 4, y - ny * lw * 4);
+      ctx.lineTo(x + nx * lw * 4, y + ny * lw * 4);
+    }
+    ctx.stroke();
+  }
+  if (mm !== null) {
+    const text = `${mm.toFixed(2)} mm`;
+    ctx.font = `600 ${Math.round(lw * 9)}px system-ui, sans-serif`;
+    const tx = (x0 + x1) / 2 + nx * lw * 10, ty = (y0 + y1) / 2 + ny * lw * 10;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = lw * 3;
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
+    ctx.strokeText(text, tx, ty);
+    ctx.fillStyle = "#9c1f4b";
+    ctx.fillText(text, tx, ty);
+  }
+  ctx.restore();
+}
 const fmt = (v, d = 2) => (typeof v === "number" && Number.isFinite(v) ? v.toFixed(d) : v === "" || v == null ? "–" : String(v));
 
 /** auto, flagged (auto with a review reason), confirmed, corrected or rejected. */
@@ -137,7 +173,7 @@ export class ReviewScreen {
   }
 
   clickAt(e) {
-    if (this.mode === "split" || this.mode === "redraw") return; // drawing, not selecting
+    if (this.mode === "split" || this.mode === "redraw" || this.mode === "measure") return; // drawing, not selecting
     const r = this.canvas.getBoundingClientRect();
     const pt = this.toGrid(e);
     let best = null, bestD = (12 * this.canvas.width) / r.width; // within about 12 screen px of an outline
@@ -158,6 +194,12 @@ export class ReviewScreen {
   // ── Outline tools: split, merge, redraw ──────────────────────────────────
 
   async startMode(mode) {
+    if (mode === "measure") { // needs only the scale, not the outline tools
+      this.mode = this.mode === "measure" ? null : "measure";
+      this.ruler = null;
+      this.message = this.mode ? HINTS.measure : "";
+      return this.render();
+    }
     if (this.selected === null) return;
     if (!this.context && this.photo.makeContext) {
       this.message = "Preparing the outline tools…";
@@ -179,13 +221,13 @@ export class ReviewScreen {
   }
 
   cancelMode() {
-    this.mode = this.path = null;
+    this.mode = this.path = this.ruler = null;
     this.message = "";
     this.render();
   }
 
   pointerDown(e) {
-    if (this.mode !== "split" && this.mode !== "redraw") return;
+    if (this.mode !== "split" && this.mode !== "redraw" && this.mode !== "measure") return;
     this.path = [this.toGrid(e)];
     this.canvas.setPointerCapture?.(e.pointerId);
     e.preventDefault();
@@ -194,6 +236,10 @@ export class ReviewScreen {
   pointerMove(e) {
     if (!this.path) return;
     this.path.push(this.toGrid(e));
+    if (this.mode === "measure") {
+      this.ruler = [this.path[0], this.path[this.path.length - 1]];
+      return this.draw();
+    }
     this.draw();
     const ctx = this.canvas.getContext("2d");
     ctx.strokeStyle = "#d6336c";
@@ -210,6 +256,14 @@ export class ReviewScreen {
     this.path.push(this.toGrid(e));
     const path = this.path;
     this.path = null;
+    if (this.mode === "measure") {
+      this.ruler = [path[0], path[path.length - 1]];
+      const mm = this.rulerMm();
+      this.message = mm === null ? "This photo has no scale to measure with."
+        : `${mm.toFixed(2)} mm. Drag again to measure something else; Esc to stop.`;
+      this.draw();
+      return this.renderPanel();
+    }
     if (this.mode === "split") this.finishSplit(path[0], path[path.length - 1]);
     else this.finishRedraw(path);
   }
@@ -283,8 +337,18 @@ export class ReviewScreen {
     this.render();
   }
 
+  /** The ruler's length in mm on the corrected photo, or null without a scale. */
+  rulerMm() {
+    const mmPerPx = Number(this.photo.run?.mm_per_px ?? this.photo.rows.find((r) => r.mm_per_px)?.mm_per_px);
+    if (!this.ruler || !(mmPerPx > 0)) return null;
+    const [[x0, y0], [x1, y1]] = this.ruler;
+    return Math.hypot(x1 - x0, y1 - y0) * mmPerPx;
+  }
+
   draw() {
-    drawOverlay(this.canvas.getContext("2d"), this.base, this.photo, { selected: this.selected });
+    const ctx = this.canvas.getContext("2d");
+    drawOverlay(ctx, this.base, this.photo, { selected: this.selected });
+    if (this.mode === "measure" && this.ruler) drawRuler(ctx, this.ruler, this.rulerMm(), this.canvas.width);
   }
 
   renderPanel() {
@@ -319,6 +383,7 @@ export class ReviewScreen {
         <button data-act="split"${this.mode === "split" ? ' aria-pressed="true"' : ""}>Split <kbd>S</kbd></button>
         <button data-act="merge"${this.mode === "merge" ? ' aria-pressed="true"' : ""}>Merge with… <kbd>G</kbd></button>
         <button data-act="redraw"${this.mode === "redraw" ? ' aria-pressed="true"' : ""}>Redraw outline <kbd>R</kbd></button>
+        <button data-act="measure"${this.mode === "measure" ? ' aria-pressed="true"' : ""} title="Measure a distance on the photo">📏 Measure <kbd>D</kbd></button>
       </div>
       <div class="actions">
         <label>Colour <select data-relabel="color">${options(REVIEW_COLORS, r.color_label)}</select></label>
@@ -370,7 +435,7 @@ export class ReviewScreen {
   }
 
   act(name) {
-    if (name === "split" || name === "merge" || name === "redraw") return this.startMode(name);
+    if (name === "split" || name === "merge" || name === "redraw" || name === "measure") return this.startMode(name);
     if (name === "next") return this.step(1);
     if (name === "prev") return this.step(-1);
     this.decide({ action: name });
@@ -419,6 +484,7 @@ export class ReviewScreen {
     else if (k === "s") this.startMode("split");
     else if (k === "g") this.startMode("merge");
     else if (k === "r") this.startMode("redraw");
+    else if (k === "d") this.startMode("measure");
     else if (k === "escape" && this.mode) this.cancelMode();
     else return false;
     return true;
