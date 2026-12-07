@@ -12,7 +12,13 @@ import { APP_VERSION } from "../pipeline.js";
 import { measureWith } from "./context.js";
 
 export const STATUSES = Object.freeze(["auto", "confirmed", "corrected", "rejected"]);
-export const ACTIONS = Object.freeze(["confirm", "reject", "relabel", "edit_outline", "split", "merge", "tag"]);
+export const ACTIONS = Object.freeze(["confirm", "reject", "relabel", "edit_outline", "split", "merge", "tag", "note"]);
+export const NOTE_MAX = 500; // characters in a reviewer's note on a particle
+
+/** A note on one line (runs of ASCII spaces, tabs and line breaks become one space), so it stays one cell. */
+export function oneLine(text) {
+  return text.replace(/[ \t\n\r\f\v]+/g, " ").replace(/^ +| +$/g, "");
+}
 export const ROLES = Object.freeze(["expert", "community"]);
 export const TAGS = Object.freeze(["tar_like", "flag_bundle"]);
 // A reviewer may also say a colour can't be told (OUTPUT_CSV.md 4.6, color_confidence).
@@ -47,7 +53,7 @@ export function decisionFromPython(d) {
   return {
     particleRef: d.particle_ref, action: d.action, reviewer: d.reviewer, role: d.role, at: d.at,
     colorLabel: d.color_label ?? "", morphologyLabel: d.morphology_label ?? "", outline: d.outline ?? [],
-    tags: d.tags ?? {}, outlines: d.outlines ?? [], mergeWith: d.merge_with ?? [],
+    tags: d.tags ?? {}, outlines: d.outlines ?? [], mergeWith: d.merge_with ?? [], note: d.note ?? "",
   };
 }
 
@@ -197,6 +203,10 @@ function check(row, d) {
     }
     if (Object.values(tags).some((v) => typeof v !== "boolean")) throw new Error("Tag values must be True or False.");
   }
+  if (d.action === "note") {
+    if (typeof (d.note ?? "") !== "string") throw new Error("A note must be text.");
+    if ([...oneLine(d.note ?? "")].length > NOTE_MAX) throw new Error(`A note can be at most ${NOTE_MAX} characters.`);
+  }
 }
 
 /** confirmed, or corrected when a label or the outline differs from what the pipeline produced. */
@@ -228,6 +238,7 @@ function reasonOf(row) {
  * - edit_outline: `decision.outline` is re-measured with `context` (context.js, for the row's photo) and
  *   outline_edited is set (status corrected)
  * - tag: `tar_like` / `flag_bundle` set to true or false; the status is not changed
+ * - note: the reviewer's free-text note on the particle ("" clears it); the status is not changed
  * - split, merge: change the list of rows, so they go through applyAll (or split / merge below)
  *
  * Every decision records reviewed_by, reviewer_role and reviewed_at (the latest decision wins).
@@ -253,9 +264,11 @@ export function apply(row, decision, context = null) {
   } else if (d.action === "tag") {
     Object.assign(out, d.tags);
     out.review_reason = reasonOf(out);
+  } else if (d.action === "note") {
+    out.note = oneLine(d.note ?? "");
   }
   if (d.action === "reject") out.review_status = "rejected";
-  else if (d.action !== "tag") out.review_status = status(out);
+  else if (d.action !== "tag" && d.action !== "note") out.review_status = status(out);
   Object.assign(out, { reviewed_by: d.reviewer, reviewer_role: d.role, reviewed_at: d.at });
   return out;
 }

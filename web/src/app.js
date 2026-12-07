@@ -4,7 +4,7 @@ import { OPENCV_LOCAL_URL, loadOpenCV } from "./opencv.js";
 import { photoContext } from "./review/context.js";
 import { fileProblem, pixelProblem } from "./limits.js";
 import { APP_VERSION, imageIdFor, runGrid } from "./pipeline.js";
-import { NOTE, particlesCsv, summaryCsv } from "./export/csv.js";
+import { METADATA, NOTE, concentrationsCsv, particlesCsv, summaryCsv } from "./export/csv.js";
 import { summaryHtml } from "./export/report.js";
 import { zip } from "./export/zip.js";
 import { drawOverlay } from "./review/screen.js";
@@ -232,6 +232,7 @@ async function outputFiles(photos, { includePhotos = false } = {}) {
   const files = [
     { path: "particles.csv", blob: text(particlesCsv(rows), "text/csv") },
     { path: "summary.csv", blob: text(summaryCsv(rows), "text/csv") },
+    { path: "concentrations.csv", blob: text(concentrationsCsv(rows), "text/csv") },
     { path: "run.json", blob: text(runJson(photos), "application/json") },
     { path: "NOTE.txt", blob: text(`${NOTE}\n`, "text/plain") },
   ];
@@ -594,7 +595,8 @@ async function main() {
 
   /** Measure `files` with the sample details in `f` (a FormData or a Map), adding them to the session. */
   const measure = async (files, f) => {
-    const metadata = Object.fromEntries(["date", "operator", "lab", "setup", "site"].map((k) => [k, f.get(k) || ""]));
+    const metadata = Object.fromEntries(METADATA.map((k) => [k, f.get(k) || ""]));
+    if (!metadata.sample_amount) metadata.sample_unit = "";
     const lineMm = f.get("lineMm") ? Number(f.get("lineMm")) : null;
     setBusy(true);
     status.replaceChildren();
@@ -756,7 +758,11 @@ async function main() {
               try {
                 const files = [];
                 for (const f of batch.files) files.push(new File([await google.downloadFile(u.token, f.id)], f.name, { type: "image/jpeg" }));
-                for (const k of ["sampleId", "date", "operator", "lab", "setup", "site", "lineMm"]) if (form.elements[k] && d[k]) form.elements[k].value = d[k];
+                for (const k of ["sampleId", ...METADATA, "lineMm"]) {
+                  const el = form.elements[k];
+                  if (el?.type === "checkbox") el.checked = d[k] === el.value;
+                  else if (el && d[k]) el.value = d[k];
+                }
                 if (d.photo) form.elements.photo.value = d.photo;
                 b.textContent = "Measuring…";
                 await measure(files, new Map(Object.entries({ ...d })));
@@ -801,16 +807,42 @@ async function main() {
     const filesInput = form.elements.files, shots = $("#shots");
     /** Add photos to the form's photo list (with a note on each saying how many corners it shows). */
     const extra = new WeakMap(); // file -> where it came from ("from your phone")
-    const addPhotos = async (files) => {
+    // One at a time, in order (each corner check takes a moment), so photos added quickly in a row, or while
+    // Measure is pressed, are never lost: Measure waits for `adding`.
+    let adding = Promise.resolve();
+    const addPhotos = (files) => (adding = adding.then(() => addPhotosNow(files), () => addPhotosNow(files)));
+    const prints = new WeakMap(); // file -> promise of its SHA-1 (hex): the same photo, whatever its name
+    const fingerprint = (file) => {
+      if (!prints.has(file)) {
+        prints.set(file, file.arrayBuffer().then((b) => crypto.subtle.digest("SHA-1", b))
+          .then((d) => Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, "0")).join("")));
+      }
+      return prints.get(file);
+    };
+    /** The photo already in this session with the same bytes as `hex`, if any. */
+    const measuredAs = async (hex) => {
+      for (const p of state.photos) if (p.file && (await fingerprint(p.file)) === hex) return p;
+      return null;
+    };
+    const addPhotosNow = async (files) => {
       shots.querySelector(".need-photo")?.remove();
-      const dt = new DataTransfer();
-      for (const f of filesInput.files) dt.items.add(f);
       for (const f of files) {
-        dt.items.add(f);
+        const hex = await fingerprint(f);
+        let twin = null;
+        for (const g of filesInput.files) if ((await fingerprint(g)) === hex) twin = g;
+        if (twin) { // the same photo twice in the list would count its particles twice
+          const item = Object.assign(document.createElement("li"), { className: "warn",
+            textContent: `${f.name}: the same photo as ${twin.name}, already in the list, so it wasn't added again.` });
+          shots.append(item);
+          setTimeout(() => item.remove(), 8000);
+          continue;
+        }
+        const before = await measuredAs(hex);
         const note = await cornerNote(f);
         const item = document.createElement("li");
-        item.className = note.ok ? "" : "warn";
-        item.textContent = `${f.name}${extra.get(f) ? ` (${extra.get(f)})` : ""}: ${note.text}`;
+        item.className = note.ok && !before ? "" : "warn";
+        item.textContent = `${f.name}${extra.get(f) ? ` (${extra.get(f)})` : ""}: ${note.text}` +
+          (before ? ` Already measured in this session as ${before.run.picture_label}: remove it unless you mean to measure it again.` : "");
         const remove = Object.assign(document.createElement("button"), { type: "button", textContent: "Remove", title: `Remove ${f.name}` });
         remove.addEventListener("click", () => {
           const keep = new DataTransfer();
@@ -820,8 +852,11 @@ async function main() {
         });
         item.append(remove);
         shots.append(item);
+        const dt = new DataTransfer(); // from the list as it is now, so a photo removed meanwhile stays removed
+        for (const g of filesInput.files) dt.items.add(g);
+        dt.items.add(f);
+        filesInput.files = dt.files;
       }
-      filesInput.files = dt.files;
     };
     const cam = liveCamera($("#camera"), $("#cam-tip"), $("#cam-shoot"), (file) => addPhotos([file]));
     const closeCamera = () => cam.close();
@@ -891,7 +926,7 @@ async function main() {
       const u = await signedIn();
       if (!u) return;
       const f = new FormData(form);
-      const details = Object.fromEntries(["sampleId", "photo", "date", "operator", "lab", "setup", "site", "lineMm"].map((k) => [k, f.get(k) || ""]));
+      const details = Object.fromEntries(["sampleId", "photo", ...METADATA, "lineMm"].map((k) => [k, f.get(k) || ""]));
       const b = $("#send-drive");
       b.disabled = true;
       try {
@@ -909,11 +944,18 @@ async function main() {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       closeCamera();
+      await adding.catch(() => {});
       if (!form.elements.files.files.length) {
         shots.replaceChildren(Object.assign(document.createElement("li"), { className: "need-photo", textContent: "Add at least one photo first: upload them, take them with the camera, or use your phone." }));
         return;
       }
-      await measure([...form.elements.files.files], new FormData(form));
+      const files = [...form.elements.files.files];
+      await measure(files, new FormData(form));
+      // Measured: the list starts empty for the next sample (the results above say what happened to each photo).
+      const left = new DataTransfer();
+      for (const g of form.elements.files.files) if (!files.includes(g)) left.items.add(g);
+      form.elements.files.files = left.files;
+      if (!left.files.length) shots.replaceChildren();
     });
   }
 
@@ -958,6 +1000,7 @@ async function main() {
     }
     if (name === "particles.csv") download(name, particlesCsv(rows), "text/csv");
     else if (name === "summary.csv") download(name, summaryCsv(rows), "text/csv");
+    else if (name === "concentrations.csv") download(name, concentrationsCsv(rows), "text/csv");
     else if (name === "NOTE.txt") download(name, `${NOTE}\n`, "text/plain");
     else download(name, runJson(state.photos), "application/json");
   }));

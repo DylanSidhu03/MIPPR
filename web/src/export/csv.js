@@ -19,7 +19,8 @@ export const SIZE_BINS = Object.freeze([[0.0, 0.5, "<0.5"], [0.5, 1.0, "0.5-1"],
 export const FLAGS = Object.freeze(["flag_edge", "flag_merged", "flag_low_confidence", "flag_scale",
   "flag_near_cutoff", "flag_min_width", "flag_low_contrast", "flag_line", "flag_multi_blob",
   "flag_width_unresolved", "flag_size_uncertain", "flag_bundle"]);
-export const METADATA = Object.freeze(["date", "operator", "lab", "setup", "site"]);
+export const METADATA = Object.freeze(["date", "operator", "lab", "setup", "site", "sample_type", "sample_amount",
+  "sample_unit"]);
 
 export const COLUMNS = Object.freeze([
   "sample_id", "picture_label", "image_id", "photo_file", "particle_id", "particle_ref", "crop_file", ...METADATA,
@@ -37,7 +38,7 @@ export const COLUMNS = Object.freeze([
   "morphology_label", "morphology_source", "morphology_confidence", "morphology_runner_up",
   "morphology_runner_up_confidence",
   "contrast", ...FLAGS, "review_reason",
-  "review_status", "color_label_original", "morphology_label_original", "outline_edited", "derived_from", "tar_like",
+  "review_status", "color_label_original", "morphology_label_original", "outline_edited", "derived_from", "tar_like", "note",
   "reviewed_by", "reviewer_role", "reviewed_at",
   "polymer_confirmed", "polymer_method",
   "background_type", "mm_per_px", "scale_source",
@@ -46,6 +47,8 @@ export const COLUMNS = Object.freeze([
 
 export const SUMMARY_COLUMNS = Object.freeze([
   "sample_id", "n_images", "n_particles",
+  "sample_type", "sample_amount", "sample_unit", "particles_per_unit",
+  "blank_mean_particles", "n_particles_blank_corrected", "particles_per_unit_blank_corrected",
   ...MORPHOLOGY_CLASSES.map((m) => `count_${m}`),
   ...COLOR_CLASSES.map((c) => `count_color_${c}`),
   ...SIZE_BINS.map((b) => `count_size_${b[2]}`),
@@ -58,7 +61,7 @@ export const SUMMARY_COLUMNS = Object.freeze([
 // Columns that hold Python ints, written without a decimal point; every other number is a Python float.
 export const INTEGER_COLUMNS = Object.freeze(new Set(["bbox_x_px", "bbox_y_px", "bbox_w_px", "bbox_h_px",
   ...SUMMARY_COLUMNS.filter((c) => c === "n_images" || c === "n_particles" || c.startsWith("count_")
-    || (c.startsWith("n_") && c !== "n_particles"))]));
+    || (c.startsWith("n_") && c !== "n_particles" && c !== "n_particles_blank_corrected"))]));
 
 /** `m[k]`, or `fallback` when the key is missing (Python's dict.get). */
 function get(m, k, fallback = null) {
@@ -255,7 +258,7 @@ export function buildRows(measurements, { sampleId, pictureLabel, imageId, metad
       // The particle's contrast against its box (0-255), behind flag_low_contrast; empty without a difference map.
       contrast: isNone(get(m, "_contrast")) || Number.isNaN(get(m, "_contrast")) ? "" : m._contrast,
       review_reason: reviewReason(f),
-      review_status: "auto", outline_edited: false, tar_like: "",
+      review_status: "auto", outline_edited: false, tar_like: "", note: "",
       background_type: backgroundType, mm_per_px: mmPerPx, scale_source: scaleSource,
       app_version: appVersion, color_rules_version: get(m, "color_label") ? COLOR_RULES_VERSION : "",
       processed_at: processedAt,
@@ -284,6 +287,8 @@ export function buildSummary(rows) {
     const kept = mine.filter((r) => r.review_status !== "rejected");
     const s = Object.fromEntries(SUMMARY_COLUMNS.map((c) => [c, ""]));
     Object.assign(s, { sample_id: sid, n_images: new Set(mine.map((r) => r.image_id)).size, n_particles: kept.length });
+    Object.assign(s, sampleDetails(mine));
+    if (s.sample_amount !== "") s.particles_per_unit = kept.length / Number(s.sample_amount);
     // The label columns already hold the reviewer's correction (the prediction moves to *_original).
     for (const [col, names, prefix] of [["morphology_label", MORPHOLOGY_CLASSES, "count_"],
       ["color_label", COLOR_CLASSES, "count_color_"]]) {
@@ -316,6 +321,82 @@ export function buildSummary(rows) {
       s[v] = [...new Set(mine.filter((r) => r[v] !== "").map((r) => String(r[v])))].sort().join(";");
     }
     out.push(s);
+  }
+  // Blank correction: the mean count of the procedural blanks in these rows is taken off every other sample.
+  const blanks = out.filter((s) => s.sample_type === "blank");
+  if (blanks.length) {
+    const mean = blanks.reduce((a, b) => a + b.n_particles, 0) / blanks.length;
+    for (const s of out) {
+      if (s.sample_type === "blank") continue;
+      s.blank_mean_particles = mean;
+      s.n_particles_blank_corrected = Math.max(0, s.n_particles - mean);
+      if (s.sample_amount !== "") s.particles_per_unit_blank_corrected = s.n_particles_blank_corrected / Number(s.sample_amount);
+    }
+  }
+  return out;
+}
+
+/** A sample amount as typed: a plain positive number (e.g. 20 or 0.5), else "". */
+function amountOf(v) {
+  const t = String(v ?? "").trim();
+  return /^\d+(\.\d+)?$/.test(t) && Number(t) > 0 ? t : "";
+}
+
+/** sample_type ("sample" or "blank"), sample_amount and sample_unit of a sample: the first set on its rows. */
+export function sampleDetails(rows) {
+  const first = {};
+  for (const k of ["sample_type", "sample_amount", "sample_unit"]) {
+    const r = rows.find((x) => !isNone(x[k]) && x[k] !== "" && String(x[k]).trim());
+    first[k] = r ? String(r[k]).trim() : "";
+  }
+  const amount = amountOf(first.sample_amount);
+  return { sample_type: first.sample_type.toLowerCase() === "blank" ? "blank" : "sample", sample_amount: amount,
+    sample_unit: amount ? first.sample_unit : "" };
+}
+
+export const CONCENTRATION_COLUMNS = Object.freeze(["sample_id", "sample_type", "category", "class", "count",
+  "sample_amount", "sample_unit", "per_unit", "blank_mean", "count_blank_corrected", "per_unit_blank_corrected"]);
+
+/**
+ * concentrations.csv: per sample, the count of every class (all particles, each shape, colour and size class),
+ * per unit of sample (particles per L, per kg, ... as entered) and with the procedural blanks' mean taken off.
+ * Rejected particles are left out. Shape and colour rows only appear once those labels exist.
+ */
+export function buildConcentrations(rows) {
+  const samples = [];
+  for (const sid of new Set(rows.map((r) => r.sample_id))) {
+    const mine = rows.filter((r) => r.sample_id === sid);
+    const kept = mine.filter((r) => r.review_status !== "rejected");
+    const counts = new Map([["all\u0000all", kept.length]]);
+    for (const [col, names, cat] of [["morphology_label", MORPHOLOGY_CLASSES, "morphology"],
+      ["color_label", COLOR_CLASSES, "color"]]) {
+      const labels = kept.map((r) => r[col]).filter((v) => v !== "");
+      if (labels.length) {
+        const c = counter(labels);
+        for (const n of names) counts.set(`${cat}\u0000${n}`, c.get(n) || 0);
+      }
+    }
+    const sizes = counter(kept.map((r) => r.size_class));
+    for (const b of SIZE_BINS) counts.set(`size\u0000${b[2]}`, sizes.get(b[2]) || 0);
+    samples.push([sid, sampleDetails(mine), counts]);
+  }
+  const blanks = samples.filter(([, d]) => d.sample_type === "blank").map(([, , c]) => c);
+  const out = [];
+  for (const [sid, d, counts] of samples) {
+    for (const [key, n] of counts) {
+      const [category, name] = key.split("\u0000");
+      const r = { sample_id: sid, sample_type: d.sample_type, category, class: name, count: n,
+        sample_amount: d.sample_amount, sample_unit: d.sample_unit, per_unit: "", blank_mean: "",
+        count_blank_corrected: "", per_unit_blank_corrected: "" };
+      if (d.sample_amount !== "") r.per_unit = n / Number(d.sample_amount);
+      if (blanks.length && d.sample_type !== "blank") {
+        const mean = blanks.reduce((a, b) => a + (b.get(key) || 0), 0) / blanks.length;
+        r.blank_mean = mean;
+        r.count_blank_corrected = Math.max(0, n - mean);
+        if (d.sample_amount !== "") r.per_unit_blank_corrected = r.count_blank_corrected / Number(d.sample_amount);
+      }
+      out.push(r);
+    }
   }
   return out;
 }
@@ -350,6 +431,11 @@ export function toCsv(rows, columns, intColumns = INTEGER_COLUMNS) {
 /** particles.csv with exactly the columns in docs/OUTPUT_CSV.md. */
 export function particlesCsv(rows) {
   return toCsv(rows, COLUMNS);
+}
+
+/** concentrations.csv, calculated from the particle rows; rejected rows are left out. */
+export function concentrationsCsv(rows) {
+  return toCsv(buildConcentrations(rows), CONCENTRATION_COLUMNS, new Set(["count"]));
 }
 
 /** summary.csv, calculated from the particle rows; rejected rows are left out. */

@@ -23,7 +23,8 @@ from mippr.capture.sheet import Layout, find_sheet  # noqa: E402
 from mippr.capture.synthetic import draw_particle, photograph, sheet_bgr  # noqa: E402
 from mippr.color.rules import (CHROMA_MIN, COLOR_CLASSES, COLOR_RULES_VERSION, PIXEL_CLASSES, SHADES,  # noqa: E402
                                color_classes, label_from_lab, pixel_classes)
-from mippr.export import COLUMNS, FLAGS, NOTE, SUMMARY_COLUMNS, build_rows, build_summary  # noqa: E402
+from mippr.export import (CONCENTRATION_COLUMNS, COLUMNS, FLAGS, NOTE, SUMMARY_COLUMNS, build_concentrations,  # noqa: E402
+                          build_rows, build_summary)
 from mippr.measurement.geometry import measure  # noqa: E402
 from mippr.morphology.rules import MORPHOLOGY_CLASSES, morphology_rules  # noqa: E402
 from mippr.segmentation.grid import GridSegmentParams, background_image, box_of, line_band, segment_grid  # noqa: E402
@@ -225,7 +226,8 @@ def export_fixture():
         sample.append(ms)
         mm_per_px.append(mpp)
     edges = edge_cases(sample[0][0])
-    meta = {"date": "2026-11-02", "operator": 'Smith, "J"', "lab": "MIPPR", "setup": "phone\nlamp", "site": None}
+    meta = {"date": "2026-11-02", "operator": 'Smith, "J"', "lab": "MIPPR", "setup": "phone\nlamp", "site": None,
+            "sample_amount": " 20 ", "sample_unit": "L"}
     runs = [
         dict(measurements=sample[0], sample_id="S042", picture_label="S042-P03", image_id="photo-1a2b3c4d",
              metadata={"operator": "DS"}, app_version="0.1.0", mm_per_px=mm_per_px[0],
@@ -233,7 +235,8 @@ def export_fixture():
         dict(measurements=sample[1], sample_id="S042", picture_label="S042-P04", image_id="photo-99887766",
              metadata=meta, app_version="0.1.1", mm_per_px=mm_per_px[1], processed_at="2026-11-03T10:00:00+00:00",
              background_type="white_grid", scale_source="user_corrected", scale_flag=True),
-        dict(measurements=edges, sample_id="S043", picture_label="S043-P01", image_id="edge", metadata={},
+        dict(measurements=edges, sample_id="S043", picture_label="S043-P01", image_id="edge",
+             metadata={"sample_type": "Blank", "sample_amount": "1,5"},
              app_version="0.1.0", mm_per_px=0.1, processed_at="t", background_type="checkerboard"),
         dict(measurements=edges[:3], sample_id="S044", picture_label="S044-P01", image_id="rejected", metadata={},
              app_version="0.1.0", mm_per_px=0.0714, processed_at="t", background_type="white_grid"),
@@ -256,6 +259,8 @@ def export_fixture():
     return {"note": NOTE, "columns": COLUMNS, "summaryColumns": SUMMARY_COLUMNS, "flags": FLAGS, "runs": out,
             "review": {str(k): v for k, v in review.items()}, "summary": plain(summary),
             "summaryCsv": write_csv(summary, SUMMARY_COLUMNS),
+            "concentrationColumns": CONCENTRATION_COLUMNS, "concentrations": plain(build_concentrations(all_rows)),
+            "concentrationsCsv": write_csv(build_concentrations(all_rows), CONCENTRATION_COLUMNS),
             "floats": [[x, repr(x)] for x in FLOATS],
             "csvOddCells": write_csv([{"a": ""}, {"a": 'say "hi"'}, {"a": "x\ry"}, {"a": None}], ["a"])}
 

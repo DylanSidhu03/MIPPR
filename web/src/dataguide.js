@@ -1,5 +1,5 @@
 // The data guide (data.html): find a column or flag, and download the guide as a CSV data dictionary.
-// Each table row names the columns it describes in data-col (several separated by spaces; "s:" marks summary.csv).
+// Each table row names the columns it describes in data-col (several separated by spaces; "s:" marks summary.csv, "c:" concentrations.csv).
 
 const rows = [...document.querySelectorAll("table.guide tbody tr")];
 const search = document.querySelector("#guide-search");
@@ -38,10 +38,12 @@ export function dictionaryRows(doc = document) {
     const section = sectionOf(tr);
     for (const raw of tr.dataset.col.split(" ")) {
       const summary = raw.startsWith("s:");
-      const name = raw.replace(/^s:/, "");
+      const conc = raw.startsWith("c:");
+      const name = raw.replace(/^[sc]:/, "");
       if (table.classList.contains("flags")) out.push(["particles.csv", name, "Flags", "flag", "True/False", `Set when: ${tds[1]}. ${tds[2]}`]);
       else if (table.classList.contains("checks")) out.push(["run.json", name, "Photo checks", "photo check", "", `Set when: ${tds[1]}. What to do: ${tds[2]}`]);
       else if (summary) out.push(["summary.csv", name, "summary.csv", "derived", "", tds[1]]);
+      else if (conc) out.push(["concentrations.csv", name, "concentrations.csv", "derived", "", tds[1]]);
       else out.push(["particles.csv", name, section, tds[1], tds[2], tds[3]]);
     }
   }

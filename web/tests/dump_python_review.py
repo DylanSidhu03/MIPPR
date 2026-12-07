@@ -120,6 +120,9 @@ def main():
                             d(f7, "tag", tags={"tar_like": False})]),
         sequence(rows, k9, [d(k9, "relabel", morphology_label="pellet"), d(k9, "tag", tags={"flag_bundle": True}),
                             d(k9, "reject")]),
+        sequence(rows, f7, [d(f7, "note", note="  looks like\n paint\tchip  "), d(f7, "confirm"),
+                            d(f7, "note", note="paint chip (checked under the scope)", reviewer="AB", role="community"),
+                            d(f7, "note", note="")]),
     ]
     errors = [
         d(b2, "delete"), d(b2, "approve"), d("S1-P01-Z9", "confirm"), d(b2, "confirm", reviewer="  "),
@@ -129,6 +132,7 @@ def main():
         d(b2, "tag"), d(b2, "tag", tags={"sticky": True}), d(b2, "tag", tags={"tar_like": True, "sticky": 1}),
         d(b2, "tag", tags={"tar_like": 1}), d(b2, "tag", tags={"tar_like": "True"}), d(b2, "split"),
         d(b2, "merge"), d(b2, "edit_outline", outline=[[1, 1], [5, 1], [3, 4]]),
+        d(b2, "note", note="x" * 501), d(b2, "note", note=" " * 3 + "x" * 500 + "\n"), d(b2, "note", note=7),
     ]
     sequences += [sequence(rows, b2, [e]) for e in errors]
     # With a context, the polygon is checked before anything is measured.

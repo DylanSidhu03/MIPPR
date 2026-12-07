@@ -14,6 +14,7 @@ Everything here is plain and deterministic, so the browser review screen
 particles.csv columns; values read back from a CSV ("True", "0.5") are accepted.
 Functions never change their inputs: they return new rows.
 """
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -27,7 +28,8 @@ from ..measurement.geometry import measure
 from ..morphology.rules import MORPHOLOGY_CLASSES
 
 STATUSES = ("auto", "confirmed", "corrected", "rejected")
-ACTIONS = ("confirm", "reject", "relabel", "edit_outline", "split", "merge", "tag")
+ACTIONS = ("confirm", "reject", "relabel", "edit_outline", "split", "merge", "tag", "note")
+NOTE_MAX = 500  # characters in a reviewer's note on a particle
 ROLES = ("expert", "community")
 TAGS = ("tar_like", "flag_bundle")
 # A reviewer may also say a colour can't be told (OUTPUT_CSV.md 4.6, color_confidence).
@@ -64,7 +66,7 @@ MORPHOLOGY_PREDICTION = ("morphology_label", "morphology_source", "morphology_co
 class Decision:
     """One reviewer action on one particle."""
     particle_ref: str
-    action: str  # "confirm", "reject", "relabel", "edit_outline", "split", "merge", "tag"
+    action: str  # "confirm", "reject", "relabel", "edit_outline", "split", "merge", "tag", "note"
     reviewer: str
     role: str  # "expert" or "community"
     at: str  # ISO 8601 UTC
@@ -74,6 +76,7 @@ class Decision:
     tags: dict = field(default_factory=dict)  # e.g. {"tar_like": True, "flag_bundle": True}
     outlines: list = field(default_factory=list)  # split: one polygon (or mask) per piece, at least two
     merge_with: list = field(default_factory=list)  # merge: the other particle_refs that are the same particle
+    note: str = ""  # note: the reviewer's free-text note ("" clears it)
 
 
 @dataclass
@@ -141,6 +144,16 @@ def _check(row, d):
             raise ValueError(f"Unknown or missing tags {bad}; expected some of {', '.join(TAGS)}.")
         if any(not isinstance(v, bool) for v in d.tags.values()):
             raise ValueError("Tag values must be True or False.")
+    if d.action == "note":
+        if not isinstance(d.note, str):
+            raise ValueError("A note must be text.")
+        if len(one_line(d.note)) > NOTE_MAX:
+            raise ValueError(f"A note can be at most {NOTE_MAX} characters.")
+
+
+def one_line(text):
+    """A note on one line (runs of ASCII spaces, tabs and line breaks become one space), so it stays one cell."""
+    return re.sub(r"[ \t\n\r\f\v]+", " ", text).strip(" ")
 
 
 def _status(row):
@@ -171,6 +184,7 @@ def apply(row, decision, context=None):
     - edit_outline: `decision.outline` is re-measured with `context` (a MeasureContext for the
       row's photo) and outline_edited is set (status corrected)
     - tag: `tar_like` / `flag_bundle` set to True or False; the status is not changed
+    - note: the reviewer's free-text note on the particle ("" clears it); the status is not changed
     - split, merge: change the list of rows, so they go through apply_all (or split / merge below)
 
     Every decision records reviewed_by, reviewer_role and reviewed_at (the latest decision wins).
@@ -195,9 +209,11 @@ def apply(row, decision, context=None):
         for k, v in d.tags.items():
             out[k] = v
         out["review_reason"] = review_reason({f: _true(out.get(f)) for f in FLAGS})
+    elif d.action == "note":
+        out["note"] = one_line(d.note)
     if d.action == "reject":
         out["review_status"] = "rejected"
-    elif d.action != "tag":
+    elif d.action not in ("tag", "note"):
         out["review_status"] = _status(out)
     out.update({"reviewed_by": d.reviewer, "reviewer_role": d.role, "reviewed_at": d.at})
     return out

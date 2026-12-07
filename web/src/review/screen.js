@@ -1,7 +1,9 @@
 // Part 6: the review screen. The photo's flattened grid with every outline, a panel for the selected
 // particle, and the particle table in review order. Decisions go through corrections.js, the twin of
 // pipeline/mippr/review/corrections.py, so labels change, numbers don't, and the prediction is kept.
-import { REVIEW_COLORS, REVIEW_MORPHOLOGIES, apply, merge, reviewQueue, split } from "./corrections.js";
+import { NOTE_MAX, REVIEW_COLORS, REVIEW_MORPHOLOGIES, apply, merge, oneLine, reviewQueue, split } from "./corrections.js";
+
+const escapeHtml = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 import { cutPieces, mergedOutline, pathOutline, polygonsMask } from "./edit.js";
 
 const HINTS = {
@@ -326,6 +328,8 @@ export class ReviewScreen {
         <label><input type="checkbox" data-tag="tar_like"${isTrue(r.tar_like) ? " checked" : ""}> tar-like <kbd>T</kbd></label>
         <label><input type="checkbox" data-tag="flag_bundle"${isTrue(r.flag_bundle) ? " checked" : ""}> fiber bundle <kbd>B</kbd></label>
       </div>
+      <label class="note-field">Note <span class="hint">(optional, saved in particles.csv)</span>
+        <textarea data-note rows="2" maxlength="${NOTE_MAX}" placeholder="e.g. possibly a paint chip; broken while picking">${escapeHtml(r.note ?? "")}</textarea></label>
       <p class="error" role="alert">${this.message}</p>`;
     this.panel.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => this.act(b.dataset.act)));
     this.panel.querySelectorAll("[data-relabel]").forEach((s) =>
@@ -333,6 +337,10 @@ export class ReviewScreen {
         this.decide({ action: "relabel", [s.dataset.relabel === "color" ? "colorLabel" : "morphologyLabel"]: s.value })));
     this.panel.querySelectorAll("[data-tag]").forEach((c) =>
       c.addEventListener("change", () => this.decide({ action: "tag", tags: { [c.dataset.tag]: c.checked } })));
+    const note = this.panel.querySelector("[data-note]");
+    note.addEventListener("change", () => {
+      if (oneLine(note.value) !== (r.note ?? "")) this.decide({ action: "note", note: note.value });
+    });
   }
 
   renderTable() {
@@ -384,7 +392,7 @@ export class ReviewScreen {
       this.renderPanel();
       return false;
     }
-    const verb = { confirm: "confirm", reject: "reject", relabel: "relabel", tag: "tag", edit_outline: "redraw" }[partial.action] ?? partial.action;
+    const verb = { confirm: "confirm", reject: "reject", relabel: "relabel", tag: "tag", edit_outline: "redraw", note: "note on" }[partial.action] ?? partial.action;
     this.onRecord?.(snap, `${verb} ${row.particle_id}`);
     this.onChange?.();
     if (partial.action === "confirm" || partial.action === "reject") {

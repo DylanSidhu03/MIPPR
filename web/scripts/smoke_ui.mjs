@@ -213,6 +213,8 @@ try {
   await page.goto(pageUrl("app.html"));
   await page.waitForFunction(() => !document.querySelector("#run").disabled, null, { timeout: 120000 });
   await page.fill("input[name=sampleId]", "S042");
+  await page.fill("input[name=sample_amount]", "20");
+  await page.selectOption("select[name=sample_unit]", "L");
   await page.setInputFiles("input[name=files]", [join(fixtures, "quality_white_grid.png"), join(tmp, "not_a_sheet.png"),
     join(fixtures, "quality_black_grid.png")]);
   await page.click("#run");
@@ -302,6 +304,10 @@ try {
   assert.equal(await page.locator("#batch-area .tile").count(), 9);
   await page.click('#batch-area .tile[data-ref="S042-P02-K9"]');
   await page.waitForFunction(() => /^K9/.test(document.querySelector("#review-area .panel h3")?.textContent ?? ""));
+  // A note on K9: saved when the box loses focus, shown in the table, and in particles.csv.
+  await page.fill("#review-area [data-note]", "  possibly a paint chip\n checked twice ");
+  await page.click("#review h2");
+  assert.equal(await page.inputValue("#review-area [data-note]"), "possibly a paint chip checked twice");
 
   const download = async (name) => {
     const [d] = await Promise.all([page.waitForEvent("download"), page.click(`[data-download="${name}"]`)]);
@@ -319,11 +325,19 @@ try {
   assert.equal(p2.find((r) => r.particle_id === "B2").review_status, "rejected");
   assert.equal(p2.find((r) => r.particle_id === "K9").outline_edited, "True");
   assert.equal(p2.find((r) => r.particle_id === "K9").review_status, "corrected"); // confirmed earlier, then redrawn
+  assert.equal(p2.find((r) => r.particle_id === "K9").note, "possibly a paint chip checked twice");
+  assert.ok(rows.every((r) => r.sample_amount === "20" && r.sample_unit === "L" && r.sample_type === ""));
   const rejected = rows.find((r) => r.review_status === "rejected" && r.color_label_original);
   assert.equal(rejected.color_label, "grey");
   assert.ok(rejected.color_label_original && rejected.reviewed_by === "Tester" && rejected.reviewer_role === "expert");
   const summary = (await download("summary.csv")).trim().split("\r\n");
   assert.equal(summary[1].split(",").slice(0, 3).join(","), "S042,2,5"); // rejected rows (F7; B2 and its pieces, replaced by B2-3) leave the summary
+  const sHead = summary[0].split(","), s1 = summary[1].split(",");
+  assert.equal(s1[sHead.indexOf("particles_per_unit")], "0.25"); // 5 particles from 20 L
+  assert.equal(s1[sHead.indexOf("sample_type")], "sample");
+  const conc = (await download("concentrations.csv")).trim().split("\r\n");
+  assert.equal(conc[0], "sample_id,sample_type,category,class,count,sample_amount,sample_unit,per_unit,blank_mean,count_blank_corrected,per_unit_blank_corrected");
+  assert.equal(conc[1], "S042,sample,all,all,5,20,L,0.25,,,");
   // Crops, overlays and the HTML summary.
   const binary = async (name) => {
     const [d] = await Promise.all([page.waitForEvent("download"), page.click(`[data-download="${name}"]`)]);
@@ -481,6 +495,30 @@ try {
   await page.click("#run");
   await page.waitForFunction(() => /quality_black_grid\.png: \d+ particles/.test(document.querySelector("#status").textContent), null, { timeout: 300000 });
   await page.click("#pair-stop");
+  // A procedural blank measured in the same session: its count is taken off PAIRED in summary.csv.
+  await page.fill("input[name=sampleId]", "BLANK1");
+  await page.check("input[name=sample_type]");
+  await page.setInputFiles("#upload-photos", [join(fixtures, "quality_white_grid.png")]);
+  await page.click("#run"); // straight away: Measure waits for the photo's corner check
+  await page.waitForFunction(() => /quality_white_grid\.png: \d+ particles/.test(document.querySelector("#status").textContent), null, { timeout: 300000 });
+  const bs = (await download("summary.csv")).trim().split("\r\n").map((l) => l.split(","));
+  const col = (r, c) => r[bs[0].indexOf(c)];
+  const paired = bs.find((r) => r[0] === "PAIRED"), blank = bs.find((r) => r[0] === "BLANK1");
+  assert.equal(col(blank, "sample_type"), "blank");
+  assert.equal(col(blank, "n_particles_blank_corrected"), "");
+  assert.equal(Number(col(paired, "blank_mean_particles")), Number(col(blank, "n_particles")));
+  assert.equal(Number(col(paired, "n_particles_blank_corrected")),
+    Math.max(0, Number(col(paired, "n_particles")) - Number(col(blank, "n_particles"))));
+  await page.uncheck("input[name=sample_type]");
+  // The list is empty after measuring; adding the blank's photo again warns, and a second copy isn't added.
+  assert.equal(await page.evaluate(() => document.querySelector("input[name=files]").files.length), 0);
+  await page.setInputFiles("#upload-photos", [join(fixtures, "quality_white_grid.png")]);
+  await page.waitForFunction(() => /Already measured in this session as BLANK1-P01/.test(document.querySelector("#shots").textContent));
+  await page.setInputFiles("#upload-photos", [join(fixtures, "quality_white_grid.png")]);
+  await page.waitForFunction(() => /already in the list, so it wasn't added again/.test(document.querySelector("#shots").textContent));
+  assert.equal(await page.evaluate(() => document.querySelector("input[name=files]").files.length), 1);
+  await page.click('#shots button:has-text("Remove")');
+  assert.equal(await page.evaluate(() => document.querySelector("input[name=files]").files.length), 0);
   await startOver();
 
   // The main page: the example measures the two built-in photos and shows them in the review screen,
@@ -522,7 +560,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
     "undo, all-particles table, bulk confirm, gallery, charts, download, save to Google Drive and share (Google stood in for), " +
-    "reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page");
+    "concentrations, a note, a procedural blank, duplicate photos, reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page");
 } finally {
   await browser.close();
   server?.close();

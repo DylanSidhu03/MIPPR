@@ -109,7 +109,7 @@ export function renderBatch(container, photos, opts) {
       <button class="bulk" ${bulk.length ? "" : "disabled"}>Confirm the ${bulk.length} unflagged particle${bulk.length === 1 ? "" : "s"} shown</button>
     </div>
     ${opts.mode === "gallery" ? `<div class="gallery"></div>` : `<div class="particles"><table><thead><tr>
-      ${photos.length > 1 ? "<th>Photo</th>" : ""}<th>Box</th><th>Length mm</th><th>Width mm</th><th>Colour</th><th>Shape</th><th>Flags</th><th>Status</th>
+      ${photos.length > 1 ? "<th>Photo</th>" : ""}<th>Box</th><th>Length mm</th><th>Width mm</th><th>Colour</th><th>Shape</th><th>Flags</th><th>Status</th><th>Note</th>
     </tr></thead><tbody></tbody></table></div>`}`;
   for (const s of container.querySelectorAll("[data-filter]")) {
     s.addEventListener("change", () => {
@@ -141,8 +141,8 @@ export function renderBatch(container, photos, opts) {
       const r = p.row, st = displayStatus(r);
       return `<tr data-k="${k}" class="${st}">${photos.length > 1 ? `<td>${esc(p.photo.run.picture_label)}</td>` : ""}
         <td>${esc(r.particle_id)}</td><td>${fmt(r.length_mm)}</td><td>${fmt(r.width_mm)}</td><td>${esc(r.color_label || "–")}</td>
-        <td>${esc(r.morphology_label)}</td><td>${esc(flagsOf(r).join(", "))}</td><td><span class="status ${st}">${st}</span></td></tr>`;
-    }).join("") || `<tr><td colspan="8" class="hint">No particles match these filters.</td></tr>`;
+        <td>${esc(r.morphology_label)}</td><td>${esc(flagsOf(r).join(", "))}</td><td><span class="status ${st}">${st}</span></td><td class="note-cell">${esc(r.note ?? "")}</td></tr>`;
+    }).join("") || `<tr><td colspan="9" class="hint">No particles match these filters.</td></tr>`;
     tbody.addEventListener("click", (e) => {
       const tr = e.target.closest("tr[data-k]");
       if (tr) open(shown[Number(tr.dataset.k)]);

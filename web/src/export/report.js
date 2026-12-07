@@ -18,6 +18,20 @@ function countTable(title, s, prefix, exclude = /^$/) {
  * The report as an HTML string. `photos`: [{name, rows, run, problems, overlay}] where `overlay` is an
  * image data URL (or empty). `generatedAt` is an ISO time.
  */
+const sig = (x) => Number(Number(x).toPrecision(3)).toString();
+
+/** The sample's concentration and blank correction, in words; "" when neither applies. */
+function concentrationLine(s) {
+  if (s.sample_type === "blank") return `<p class="blank">Procedural blank${s.sample_amount ? ` (${esc(s.sample_amount)} ${esc(s.sample_unit)})` : ""}: its count is taken off the other samples.</p>`;
+  const parts = [];
+  if (s.particles_per_unit !== "") parts.push(`${sig(s.particles_per_unit)} particles per ${esc(s.sample_unit)} (from ${esc(s.sample_amount)} ${esc(s.sample_unit)})`);
+  if (s.n_particles_blank_corrected !== "") {
+    parts.push(`blank-corrected: ${sig(s.n_particles_blank_corrected)} particles${s.particles_per_unit_blank_corrected !== ""
+      ? `, ${sig(s.particles_per_unit_blank_corrected)} per ${esc(s.sample_unit)}` : ""} (blank mean ${sig(s.blank_mean_particles)})`);
+  }
+  return parts.length ? `<p class="concentration">${parts.join(" · ")}. By class: concentrations.csv.</p>` : "";
+}
+
 export function summaryHtml(photos, { generatedAt = new Date().toISOString(), appVersion = "" } = {}) {
   const rows = photos.flatMap((p) => p.rows);
   const samples = buildSummary(rows).map((s) => {
@@ -27,6 +41,7 @@ export function summaryHtml(photos, { generatedAt = new Date().toISOString(), ap
     return `<section><h2>Sample ${esc(s.sample_id)}</h2>
       <p>${esc(s.n_particles)} particles kept from ${esc(s.n_images)} photo(s) · length ${esc(length)} ·
         ${esc(s.n_reviewed)} reviewed, ${esc(s.n_corrected)} corrected</p>
+      ${concentrationLine(s)}
       <div class="tables">${countTable("Shape", s, "count_", /^count_(color|size)_/)}
       ${countTable("Colour", s, "count_color_")}${countTable("Size class (mm)", s, "count_size_")}
       ${flags.length ? `<div><h4>Flagged for checking</h4><table><tbody>${flags.map(([k, v]) =>

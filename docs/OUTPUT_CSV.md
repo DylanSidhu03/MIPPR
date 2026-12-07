@@ -57,6 +57,8 @@ Columns appear in this order. Empty means "not available in this release" or "no
 | `particle_ref` | Recorded | `picture_label` + `particle_id`, e.g. `S042-P01-B4`: unique across the whole sample | v1 |
 | `crop_file` | Recorded | The particle's crop, relative to the output folder: `crops/S042-P01-B4.png` (batch runs: `photos/<photo>/crops/...`). Not changed when an outline is redrawn. | v1 |
 | `date`, `operator`, `lab`, `setup`, `site` | Recorded | Entered by the user once per upload and repeated on every row, so files from different labs and setups can be combined | v1 |
+| `sample_type` | Recorded | `blank` for a procedural blank (ticked at upload, or `sample_type` in the batch settings file); empty otherwise. Blanks are subtracted in the summary (section 5b). | v1 (Dec 7, 2026) |
+| `sample_amount`, `sample_unit` | Recorded | How much sample the particles came from, e.g. `20` and `L` (the app offers L, mL, m³, g, kg, m²). Only a plain positive number counts as an amount. | v1 (Dec 7, 2026) |
 
 ### 4.2 Location
 
@@ -158,6 +160,7 @@ On the lab's fragment_area sample (24 particles) these match ImageJ's own result
 | `outline_edited` | Review | True if the reviewer redrew, split or merged the outline. Measurements then come from the edited outline. | v1 |
 | `derived_from` | Review | On a row made by a split or merge, the `particle_ref`(s) it replaces, separated by semicolons. Split pieces of B4 are numbered B4-1, B4-2 (the next free numbers in the box); a merge takes the box label (B4) if free, else the next free number. The rows replaced stay in the file, marked rejected. | v1 |
 | `tar_like` | Review | Optional tag a reviewer ticks for tar-like particles (the lab notes ~900). The app does not detect tar. | v1 |
+| `note` | Review | A reviewer's free-text note on the particle (review action `note`, up to 500 characters), kept on one line: runs of spaces, tabs and line breaks become one space. Split and merged pieces keep the note of the particle they came from. | v1 (Dec 7, 2026) |
 | `reviewed_by`, `reviewer_role`, `reviewed_at` | Review | Who reviewed, `expert` or `community`, and when. Expert-confirmed rows can be weighted more in training and used for the gold test set. | v1 |
 
 ### 4.10 Lab results
@@ -184,6 +187,9 @@ All counts leave out rejected particles.
 |---|---|
 | `sample_id` | From the particle rows |
 | `n_images`, `n_particles` | Number of photos, and particles not rejected |
+| `sample_type`, `sample_amount`, `sample_unit` | `sample` or `blank`, and the amount and unit: the first set on the sample's rows (the unit only with a valid amount) |
+| `particles_per_unit` | `n_particles` ÷ `sample_amount` |
+| `blank_mean_particles`, `n_particles_blank_corrected`, `particles_per_unit_blank_corrected` | When the rows include procedural blanks: the mean `n_particles` of the blanks, this sample's `n_particles` minus that mean (never below 0), and that ÷ `sample_amount`. Empty on blanks and when there are no blanks. |
 | `count_fragment`, `count_rubbery_fragment`, `count_fiber`, `count_film`, `count_foam`, `count_pellet`, `count_other` | Counts by `morphology_label` (corrected labels where they exist); empty until labels exist |
 | `count_color_<class>` (13 columns) | Counts by `color_label`; empty until labels exist |
 | `count_size_<bin>` (5 columns) | Counts by `size_class` |
@@ -191,6 +197,12 @@ All counts leave out rejected particles.
 | `n_reviewed`, `n_corrected`, `pct_human_confirmed` | Rows not `auto`, rows `corrected`, and the percentage of kept rows that are `confirmed` or `corrected` |
 | `n_flag_<flag>` (one per flag) | Number of kept particles with each flag. `n_flag_low_confidence` is empty until it exists. |
 | `app_version`, `color_rules_version`, `model_version` | Versions used for the sample (several are separated by semicolons) |
+
+## 5b. Concentrations and blanks (`concentrations.csv`)
+
+One row per sample and class: `all`/`all` (every kept particle), then `morphology`, `color` (only once those labels exist) and `size` with each class. Columns: `sample_id`, `sample_type`, `category`, `class`, `count` (rejected left out), `sample_amount`, `sample_unit`, `per_unit` (count ÷ amount), `blank_mean` (the blanks' mean count of that class), `count_blank_corrected` (count − blank mean, never below 0) and `per_unit_blank_corrected`. The blank columns are empty on the blanks themselves and when the rows hold no blank.
+
+Method (provisional, December 7, 2026): subtract the mean blank count, class by class. Other labs use a limit of detection (e.g. blank mean + 3 SD); the lab's method is still to be confirmed with the advisor, and should be reported with the numbers. Python `build_concentrations` and the browser's `buildConcentrations` give identical files (web/tests/export.test.mjs).
 
 ## 6. How the columns depend on one another
 

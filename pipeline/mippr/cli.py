@@ -35,7 +35,8 @@ from . import __version__
 from .capture.calibration import check_quality, measure_quality, printer_problem, printer_scale, white_balance
 from .capture.sheet import BACKGROUNDS, PAPERS, Layout, find_sheet, save_sheet
 from .crops import write_crops
-from .export import COLUMNS, METADATA, NOTE, SUMMARY_COLUMNS, build_rows, build_summary
+from .export import (CONCENTRATION_COLUMNS, COLUMNS, METADATA, NOTE, SUMMARY_COLUMNS, build_concentrations, build_rows,
+                     build_summary)
 from .measurement.geometry import measure
 from .segmentation.grid import GridSegmentParams, background_image, box_of, line_band, segment_grid
 
@@ -66,7 +67,8 @@ def picture_label(sample_id, photo):
 def _write(out_dir, rows, overlay, run_info):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    for name, cols, data in (("particles.csv", COLUMNS, rows), ("summary.csv", SUMMARY_COLUMNS, build_summary(rows))):
+    for name, cols, data in (("particles.csv", COLUMNS, rows), ("summary.csv", SUMMARY_COLUMNS, build_summary(rows)),
+                             ("concentrations.csv", CONCENTRATION_COLUMNS, build_concentrations(rows))):
         with open(out_dir / name, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=cols)
             w.writeheader()

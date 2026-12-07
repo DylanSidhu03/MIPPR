@@ -4,6 +4,7 @@ Every photo in the folder goes through the same pipeline as `cli.py grid`. Write
 - `photos/<photo>/`: each photo's own particles.csv, summary.csv, overlay.png, run.json
 - `particles.csv`: every particle from every photo, one row each (docs/OUTPUT_CSV.md)
 - `summary.csv`: one row per sample, across all its photos
+- `concentrations.csv`: per sample, each class's count per unit of sample and blank-corrected
 - `batch_report.csv`: one row per photo: processed or refused, why, how many particles,
   how many flagged for review, and the photo quality problems
 - `batch.json` and `NOTE.txt`
@@ -12,7 +13,8 @@ A photo that can't be processed (no printed sheet found, unreadable file) is lis
 the report with the reason, and the rest carry on.
 
 The optional settings file is a CSV with one row per photo:
-`photo, sample_id, photo_number, line_mm, date, operator, lab, setup, site`
+`photo, sample_id, photo_number, line_mm, date, operator, lab, setup, site, sample_type, sample_amount, sample_unit`
+(`sample_type` is `blank` for a procedural blank; `sample_amount` and `sample_unit` give e.g. `20` and `L`)
 (only `photo` is required). Without it, or for photos it doesn't list, the sample ID is
 `--sample-id` if given, otherwise the photo's file name, and photos are numbered in
 file-name order within each sample.
@@ -25,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__
-from .export import COLUMNS, METADATA, NOTE, SUMMARY_COLUMNS, build_summary
+from .export import CONCENTRATION_COLUMNS, COLUMNS, METADATA, NOTE, SUMMARY_COLUMNS, build_concentrations, build_summary
 
 PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".heic", ".webp"}
 REPORT_COLUMNS = ["photo", "sample_id", "picture_label", "status", "message", "particles", "flagged_for_review",
@@ -90,6 +92,7 @@ def run_batch(folder, out_dir, settings=None, default_sample=None, metadata=None
         print(f"{p.name}: {len(got)} particles", file=sys.stderr)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, cols, data in (("particles.csv", COLUMNS, rows), ("summary.csv", SUMMARY_COLUMNS, build_summary(rows)),
+                             ("concentrations.csv", CONCENTRATION_COLUMNS, build_concentrations(rows)),
                              ("batch_report.csv", REPORT_COLUMNS, report)):
         with open(out_dir / name, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")

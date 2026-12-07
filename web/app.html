@@ -74,6 +74,11 @@
           <label>Setup <input name="setup" placeholder="phone, overhead"></label>
           <label>Site <input name="site"></label>
           <label>Printed 100 mm line measures (mm) <input name="lineMm" type="number" step="0.1" placeholder="100"></label>
+          <label>Sample amount (for concentrations)
+            <span class="amount"><input name="sample_amount" type="number" min="0" step="any" placeholder="e.g. 20" aria-label="Sample amount">
+              <select name="sample_unit" aria-label="Unit"><option>L</option><option>mL</option><option>m³</option><option>g</option><option>kg</option><option>m²</option></select></span></label>
+          <label class="check blank-check"><input type="checkbox" name="sample_type" value="blank">
+            <span>This is a procedural blank <span class="hint">A control run with no sample in it. Its count is taken off the other samples in the results.</span></span></label>
         </div>
         <input name="files" type="file" accept="image/*" multiple hidden aria-hidden="true" tabindex="-1">
         <div class="buttons camera-buttons">
@@ -150,6 +155,7 @@
       <div class="buttons">
         <button data-download="particles.csv">particles.csv</button>
         <button data-download="summary.csv">summary.csv</button>
+        <button data-download="concentrations.csv">concentrations.csv</button>
         <button data-download="run.json">run.json</button>
         <button data-download="NOTE.txt">NOTE.txt</button>
         <button data-download="crops.zip">Particle crops (zip)</button>

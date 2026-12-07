@@ -33,6 +33,7 @@
       <li><a href="#photo-checks">Photo checks</a></li>
       <li><a href="#values">Allowed values</a></li>
       <li><a href="#summary">summary.csv</a></li>
+      <li><a href="#blanks">Concentrations and blanks</a></li>
       <li><a href="#run">run.json</a></li>
       <li><a href="#provisional">Values still provisional</a></li>
     </ul>
@@ -42,6 +43,7 @@
       <thead><tr><th>File</th><th>What it holds</th></tr></thead>
       <tbody>
         <tr data-term="particles.csv"><td data-label="File"><code>particles.csv</code></td><td data-label="What it holds">One row per particle: who and where, every measurement, colour, shape, confidences, flags and the review. <strong>The main output</strong>; everything else is calculated from it. Rejected particles stay in, marked <code>rejected</code>.</td></tr>
+        <tr data-term="concentrations.csv"><td data-label="File"><code>concentrations.csv</code></td><td data-label="What it holds">Per sample, the count of every class (all particles, each shape, colour and size class), per unit of sample and blank-corrected. See <a href="#blanks">concentrations and blanks</a>.</td></tr>
         <tr data-term="summary.csv"><td data-label="File"><code>summary.csv</code></td><td data-label="What it holds">One row per sample: counts by shape, colour and size class, size range, review progress and flag counts. Rejected particles are left out. This is what you usually report.</td></tr>
         <tr data-term="run.json"><td data-label="File"><code>run.json</code></td><td data-label="What it holds">Everything needed to reproduce the run: versions, settings, each photo's scale, background, photo checks and every review decision.</td></tr>
         <tr data-term="NOTE.txt"><td data-label="File"><code>NOTE.txt</code></td><td data-label="What it holds">"Visual classification only. Whether a particle is plastic, and its polymer type, were not tested."</td></tr>
@@ -85,7 +87,9 @@
         <tr data-col="operator"><td data-label="Column"><code>operator</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Who took the photos</td></tr>
         <tr data-col="lab"><td data-label="Column"><code>lab</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Lab or group</td></tr>
         <tr data-col="setup"><td data-label="Column"><code>setup</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Camera and lighting, e.g. <code>phone, overhead</code></td></tr>
-        <tr data-col="site"><td data-label="Column"><code>site</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Where the sample came from. The five sample details repeat on every row, so files from different labs can be combined.</td></tr>
+        <tr data-col="site"><td data-label="Column"><code>site</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">Where the sample came from. The sample details repeat on every row, so files from different labs can be combined.</td></tr>
+        <tr data-col="sample_type"><td data-label="Column"><code>sample_type</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning"><code>blank</code> for a procedural blank (a control run with no sample; ticked at upload), otherwise empty. Blanks are taken off the other samples; see <a href="#blanks">concentrations and blanks</a>.</td></tr>
+        <tr data-col="sample_amount sample_unit"><td data-label="Column"><code>sample_amount</code>, <code>sample_unit</code></td><td data-label="Kind"><span class="kind kind-recorded">Recorded</span></td><td data-label="Unit"></td><td data-label="Meaning">How much sample the particles came from, as entered at upload, e.g. <code>20</code> and <code>L</code> (also mL, m³, g, kg, m²). Used for particles per unit; empty if not entered.</td></tr>
       </tbody>
     </table>
 
@@ -186,6 +190,7 @@
         <tr data-col="outline_edited"><td data-label="Column"><code>outline_edited</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range">True/False</td><td data-label="Meaning">The outline was redrawn, split or merged; the measurements come from the new outline</td></tr>
         <tr data-col="derived_from"><td data-label="Column"><code>derived_from</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range"></td><td data-label="Meaning">On a row made by splitting or merging: the <code>particle_ref</code>(s) it replaces. Those rows stay in the file, marked rejected.</td></tr>
         <tr data-col="tar_like"><td data-label="Column"><code>tar_like</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range">True/False</td><td data-label="Meaning">Ticked by a reviewer for tar-like particles. The app never decides this.</td></tr>
+        <tr data-col="note"><td data-label="Column"><code>note</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range">up to 500 characters</td><td data-label="Meaning">A reviewer's free-text note on the particle, e.g. "possibly a paint chip". Kept on one line so it stays one cell.</td></tr>
         <tr data-col="reviewed_by reviewer_role reviewed_at"><td data-label="Column"><code>reviewed_by</code>, <code>reviewer_role</code>, <code>reviewed_at</code></td><td data-label="Kind"><span class="kind kind-review">Review</span></td><td data-label="Range"></td><td data-label="Meaning">Who reviewed (the name given, or the Google account's name), <code>expert</code> or <code>community</code> (chosen by the reviewer), and when (UTC)</td></tr>
       </tbody>
     </table>
@@ -327,6 +332,9 @@
       <tbody>
         <tr data-col="s:sample_id"><td data-label="Column"><code>sample_id</code></td><td data-label="Meaning">The sample</td></tr>
         <tr data-col="s:n_images s:n_particles"><td data-label="Column"><code>n_images</code>, <code>n_particles</code></td><td data-label="Meaning">Number of photos, and of particles kept (not rejected)</td></tr>
+        <tr data-col="s:sample_type s:sample_amount s:sample_unit"><td data-label="Column"><code>sample_type</code>, <code>sample_amount</code>, <code>sample_unit</code></td><td data-label="Meaning"><code>sample</code> or <code>blank</code>, and the amount of sample with its unit (empty if not entered, or not a plain positive number)</td></tr>
+        <tr data-col="s:particles_per_unit"><td data-label="Column"><code>particles_per_unit</code></td><td data-label="Meaning"><code>n_particles</code> ÷ <code>sample_amount</code>: particles per L, per kg … in <code>sample_unit</code></td></tr>
+        <tr data-col="s:blank_mean_particles s:n_particles_blank_corrected s:particles_per_unit_blank_corrected"><td data-label="Column"><code>blank_mean_particles</code>, <code>n_particles_blank_corrected</code>, <code>particles_per_unit_blank_corrected</code></td><td data-label="Meaning">Only when the file has procedural blanks: their mean particle count, this sample's count with that mean taken off (never below 0), and that per unit. Empty on the blanks themselves.</td></tr>
         <tr data-col="s:count_*"><td data-label="Column"><code>count_fragment</code> … <code>count_other</code> (7)</td><td data-label="Meaning">Particles of each shape class</td></tr>
         <tr data-col="s:count_color_*"><td data-label="Column"><code>count_color_clear</code> … <code>count_color_multicolor</code> (13)</td><td data-label="Meaning">Particles of each colour class</td></tr>
         <tr data-col="s:count_size_*"><td data-label="Column"><code>count_size_&lt;0.5</code> … <code>count_size_&gt;5</code> (5)</td><td data-label="Meaning">Particles in each size class</td></tr>
@@ -336,6 +344,28 @@
         <tr data-col="s:pct_human_confirmed"><td data-label="Column"><code>pct_human_confirmed</code></td><td data-label="Meaning">Percentage of kept particles that a person confirmed or corrected (0–100)</td></tr>
         <tr data-col="s:n_flag_*"><td data-label="Column"><code>n_flag_edge</code> … <code>n_flag_bundle</code> (12)</td><td data-label="Meaning">Kept particles with each <a href="#flags">flag</a></td></tr>
         <tr data-col="s:app_version s:color_rules_version s:model_version"><td data-label="Column"><code>app_version</code>, <code>color_rules_version</code>, <code>model_version</code></td><td data-label="Meaning">The versions used (several, separated by semicolons, if the sample's photos were measured with different versions)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="blanks">Concentrations and blanks: concentrations.csv</h2>
+    <p>Enter the <strong>sample amount</strong> at upload (e.g. 20 L of water, 50 g of sediment) to get particles per
+      unit. Tick <strong>This is a procedural blank</strong> for a control run: a blank goes through the whole lab
+      process with no sample, so the particles in it came from the lab (air, clothing, equipment). Measure the blanks in
+      the same session as the samples (or combine the files): every other sample then gets the blanks' mean count taken
+      off.</p>
+    <p class="formula">blank-corrected count = count − mean count of the blanks (never below 0)<br>
+      per unit = count ÷ sample amount</p>
+    <p>The blank is subtracted class by class (each shape, colour and size class separately). This is one common
+      method; labs also use a limit of detection (e.g. the blank mean plus three standard deviations). Ask your lab
+      which it uses, and report the method with the numbers.</p>
+    <table class="guide cols">
+      <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr data-col="c:sample_id c:sample_type"><td data-label="Column"><code>sample_id</code>, <code>sample_type</code></td><td data-label="Meaning">The sample, and <code>sample</code> or <code>blank</code></td></tr>
+        <tr data-col="c:category c:class"><td data-label="Column"><code>category</code>, <code>class</code></td><td data-label="Meaning"><code>all</code>/<code>all</code> for every particle, then <code>morphology</code>, <code>color</code> and <code>size</code> with each class (shape and colour rows only once those labels exist)</td></tr>
+        <tr data-col="c:count"><td data-label="Column"><code>count</code></td><td data-label="Meaning">Particles of that class, rejected ones left out</td></tr>
+        <tr data-col="c:sample_amount c:sample_unit c:per_unit"><td data-label="Column"><code>sample_amount</code>, <code>sample_unit</code>, <code>per_unit</code></td><td data-label="Meaning">The amount entered, its unit, and <code>count</code> ÷ amount</td></tr>
+        <tr data-col="c:blank_mean c:count_blank_corrected c:per_unit_blank_corrected"><td data-label="Column"><code>blank_mean</code>, <code>count_blank_corrected</code>, <code>per_unit_blank_corrected</code></td><td data-label="Meaning">With blanks in the file: the blanks' mean count of that class, the count with it taken off (never below 0), and that per unit. Empty on the blanks.</td></tr>
       </tbody>
     </table>
 

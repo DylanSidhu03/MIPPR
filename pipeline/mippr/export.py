@@ -5,6 +5,7 @@ per sample, calculated only from particles.csv). Columns that a release
 doesn't fill yet are left empty, so files from different versions combine.
 """
 import math
+import re
 import statistics
 from collections import Counter
 
@@ -29,7 +30,7 @@ COLORS = COLOR_CLASSES
 FLAGS = ["flag_edge", "flag_merged", "flag_low_confidence", "flag_scale",
          "flag_near_cutoff", "flag_min_width", "flag_low_contrast", "flag_line", "flag_multi_blob",
          "flag_width_unresolved", "flag_size_uncertain", "flag_bundle"]
-METADATA = ("date", "operator", "lab", "setup", "site")
+METADATA = ("date", "operator", "lab", "setup", "site", "sample_type", "sample_amount", "sample_unit")
 
 COLUMNS = [
     # Identifiers and sample details
@@ -56,7 +57,7 @@ COLUMNS = [
     # Quality flags
     "contrast", *FLAGS, "review_reason",
     # Review
-    "review_status", "color_label_original", "morphology_label_original", "outline_edited", "derived_from", "tar_like",
+    "review_status", "color_label_original", "morphology_label_original", "outline_edited", "derived_from", "tar_like", "note",
     "reviewed_by", "reviewer_role", "reviewed_at",
     # Lab results
     "polymer_confirmed", "polymer_method",
@@ -67,6 +68,8 @@ COLUMNS = [
 
 SUMMARY_COLUMNS = [
     "sample_id", "n_images", "n_particles",
+    "sample_type", "sample_amount", "sample_unit", "particles_per_unit",
+    "blank_mean_particles", "n_particles_blank_corrected", "particles_per_unit_blank_corrected",
     *[f"count_{m}" for m in MORPHOLOGY],
     *[f"count_color_{c}" for c in COLORS],
     *[f"count_size_{b[2]}" for b in SIZE_BINS],
@@ -225,7 +228,7 @@ def build_rows(measurements, sample_id, picture_label, image_id, metadata, app_v
             # The particle's contrast against its box (0-255), behind flag_low_contrast; empty without a difference map.
             "contrast": "" if math.isnan(m.get("_contrast", float("nan"))) else m["_contrast"],
             "review_reason": review_reason(f),
-            "review_status": "auto", "outline_edited": False, "tar_like": "",
+            "review_status": "auto", "outline_edited": False, "tar_like": "", "note": "",
             "background_type": background_type, "mm_per_px": mm_per_px, "scale_source": scale_source,
             "app_version": app_version, "color_rules_version": COLOR_RULES_VERSION if m.get("color_label") else "",
             "processed_at": processed_at,
@@ -242,6 +245,9 @@ def build_summary(rows):
         kept = [r for r in mine if r["review_status"] != "rejected"]
         s = {c: "" for c in SUMMARY_COLUMNS}
         s.update({"sample_id": sid, "n_images": len({r["image_id"] for r in mine}), "n_particles": len(kept)})
+        s.update(_sample_details(mine))
+        if s["sample_amount"] != "":
+            s["particles_per_unit"] = len(kept) / float(s["sample_amount"])
         # The label columns already hold the reviewer's correction (the prediction moves to *_original).
         for col, names, prefix in (("morphology_label", MORPHOLOGY, "count_"),
                                    ("color_label", COLORS, "count_color_")):
@@ -269,4 +275,69 @@ def build_summary(rows):
         for v in ("app_version", "color_rules_version", "model_version"):
             s[v] = ";".join(sorted({str(r[v]) for r in mine if r[v] != ""}))
         out.append(s)
+    # Blank correction: the mean count of the procedural blanks in these rows is taken off every other sample.
+    blanks = [s for s in out if s["sample_type"] == "blank"]
+    if blanks:
+        mean = sum(b["n_particles"] for b in blanks) / len(blanks)
+        for s in out:
+            if s["sample_type"] != "blank":
+                s["blank_mean_particles"] = mean
+                s["n_particles_blank_corrected"] = max(0.0, s["n_particles"] - mean)
+                if s["sample_amount"] != "":
+                    s["particles_per_unit_blank_corrected"] = s["n_particles_blank_corrected"] / float(s["sample_amount"])
+    return out
+
+
+def _amount(v):
+    """A sample amount as typed: a plain positive number (e.g. 20 or 0.5), else ""."""
+    v = str(v or "").strip()
+    return v if re.fullmatch(r"\d+(\.\d+)?", v) and float(v) > 0 else ""
+
+
+def _sample_details(rows):
+    """sample_type ("sample" or "blank"), sample_amount and sample_unit of a sample: the first set on its rows."""
+    first = {k: next((str(r.get(k)).strip() for r in rows if r.get(k) not in ("", None) and str(r.get(k)).strip()), "")
+             for k in ("sample_type", "sample_amount", "sample_unit")}
+    amount = _amount(first["sample_amount"])
+    return {"sample_type": "blank" if first["sample_type"].lower() == "blank" else "sample",
+            "sample_amount": amount, "sample_unit": first["sample_unit"] if amount else ""}
+
+
+CONCENTRATION_COLUMNS = ["sample_id", "sample_type", "category", "class", "count", "sample_amount", "sample_unit",
+                         "per_unit", "blank_mean", "count_blank_corrected", "per_unit_blank_corrected"]
+
+
+def build_concentrations(rows):
+    """concentrations.csv: per sample, the count of every class (all particles, each shape, colour and size class),
+    per unit of sample (particles per L, per kg, ... as entered) and with the procedural blanks' mean taken off.
+    Rejected particles are left out. Shape and colour rows only appear once those labels exist."""
+    samples = []
+    for sid in dict.fromkeys(r["sample_id"] for r in rows):
+        mine = [r for r in rows if r["sample_id"] == sid]
+        kept = [r for r in mine if r["review_status"] != "rejected"]
+        counts = {("all", "all"): len(kept)}
+        for col, names, cat in (("morphology_label", MORPHOLOGY, "morphology"), ("color_label", COLORS, "color")):
+            labels = [r[col] for r in kept if r[col] != ""]
+            if labels:
+                c = Counter(labels)
+                counts.update({(cat, n): c.get(n, 0) for n in names})
+        sizes = Counter(r["size_class"] for r in kept)
+        counts.update({("size", b[2]): sizes.get(b[2], 0) for b in SIZE_BINS})
+        samples.append((sid, _sample_details(mine), counts))
+    blanks = [c for _, d, c in samples if d["sample_type"] == "blank"]
+    out = []
+    for sid, d, counts in samples:
+        for (cat, name), n in counts.items():
+            r = {"sample_id": sid, "sample_type": d["sample_type"], "category": cat, "class": name, "count": n,
+                 "sample_amount": d["sample_amount"], "sample_unit": d["sample_unit"], "per_unit": "",
+                 "blank_mean": "", "count_blank_corrected": "", "per_unit_blank_corrected": ""}
+            if d["sample_amount"] != "":
+                r["per_unit"] = n / float(d["sample_amount"])
+            if blanks and d["sample_type"] != "blank":
+                mean = sum(b.get((cat, name), 0) for b in blanks) / len(blanks)
+                r["blank_mean"] = mean
+                r["count_blank_corrected"] = max(0.0, n - mean)
+                if d["sample_amount"] != "":
+                    r["per_unit_blank_corrected"] = r["count_blank_corrected"] / float(d["sample_amount"])
+            out.append(r)
     return out

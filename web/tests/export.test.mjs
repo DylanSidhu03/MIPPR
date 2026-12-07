@@ -6,8 +6,8 @@ import { test } from "node:test";
 import { COLOR_CLASSES, COLOR_RULES_VERSION, PIXEL_CLASSES, SHADES, colorClasses, labelFromLab, pixelClasses }
   from "../src/color/rules.js";
 import { MORPHOLOGY_CLASSES, morphologyRules } from "../src/morphology/rules.js";
-import { COLUMNS, FLAGS, NOTE, SUMMARY_COLUMNS, buildRows, buildSummary, noteTxt, particlesCsv, pyFloat, summaryCsv,
-  toCsv } from "../src/export/csv.js";
+import { CONCENTRATION_COLUMNS, COLUMNS, FLAGS, NOTE, SUMMARY_COLUMNS, buildConcentrations, buildRows, buildSummary,
+  concentrationsCsv, noteTxt, particlesCsv, pyFloat, summaryCsv, toCsv } from "../src/export/csv.js";
 import { loadOpenCVNode } from "./helpers.mjs";
 
 const NONFINITE = { nan: NaN, inf: Infinity, "-inf": -Infinity };
@@ -101,4 +101,17 @@ test("summary and summary.csv match Python", () => {
   assert.deepEqual(summary, ref.summary);
   summary.forEach((s) => assert.deepEqual(Object.keys(s), [...SUMMARY_COLUMNS]));
   assert.equal(summaryCsv(rows), ref.summaryCsv);
+});
+
+test("concentrations.csv matches Python (per unit of sample, blank-corrected)", () => {
+  const rows = ref.runs.flatMap(rowsFor);
+  for (const [i, status] of Object.entries(ref.review)) rows[i].review_status = status;
+  rows[2].morphology_label = "film";
+  assert.deepEqual([...CONCENTRATION_COLUMNS], ref.concentrationColumns);
+  assert.deepEqual(buildConcentrations(rows), ref.concentrations);
+  assert.equal(concentrationsCsv(rows), ref.concentrationsCsv);
+  const s = Object.fromEntries(buildSummary(rows).map((x) => [x.sample_id, x]));
+  assert.equal(s.S043.sample_type, "blank"); // the fixture really has a blank and an amount
+  assert.equal(s.S042.sample_amount, "20");
+  assert.ok(s.S042.particles_per_unit_blank_corrected !== "");
 });

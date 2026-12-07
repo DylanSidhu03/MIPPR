@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { COLUMNS, FLAGS, SUMMARY_COLUMNS } from "../src/export/csv.js";
+import { COLUMNS, CONCENTRATION_COLUMNS, FLAGS, SUMMARY_COLUMNS } from "../src/export/csv.js";
 
 const root = new URL("../", import.meta.url);
 const html = readFileSync(new URL("data.html", root), "utf8");
@@ -25,6 +25,10 @@ test("every summary.csv column is covered", () => {
   assert.deepEqual(missing, []);
 });
 
+test("every concentrations.csv column is covered", () => {
+  assert.deepEqual(CONCENTRATION_COLUMNS.filter((c) => !listed.has(`c:${c}`)), []);
+});
+
 test("every photo check code is explained", () => {
   const src = readdirSync(new URL("src/capture/", root)).map((f) => readFileSync(new URL(`src/capture/${f}`, root), "utf8")).join("\n");
   const codes = new Set([...src.matchAll(/new Problem\("([a-z_]+)"/g)].map((m) => m[1]));
@@ -34,7 +38,7 @@ test("every photo check code is explained", () => {
 
 test("nothing in the guide names a column the app doesn't write", () => {
   const known = new Set([...COLUMNS, "flag_*"]);
-  const extra = [...listed].filter((c) => !c.startsWith("s:") && /_|^[a-z]+$/.test(c) && !known.has(c)
+  const extra = [...listed].filter((c) => !c.startsWith("s:") && !c.startsWith("c:") && /_|^[a-z]+$/.test(c) && !known.has(c)
     && !/^(no_markers|marker_missing|low_resolution|blurry|too_dark|overexposed|glare|uneven_light|color_cast|printer_scaled)$/.test(c));
   assert.deepEqual(extra, []);
 });
