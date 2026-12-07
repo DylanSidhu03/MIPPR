@@ -624,7 +624,10 @@ async function main() {
         const warn = res.problems.map((p) => p.message).join(" ");
         item.textContent = `${file.name}: ${res.rows.length} particles, ${res.rows.filter((r) => r.review_reason).length} flagged for checking` +
           ` (${res.run.background_type.replace("_", " ")})${warn ? `. ${warn}` : ""}`;
-        if (warn) item.className = "warn";
+        if (warn) {
+          item.className = "warn";
+          item.append(" ", Object.assign(document.createElement("a"), { href: "help.html#photo-tips", target: "_blank", textContent: "Examples of good and bad photos" }));
+        }
         photo += 1;
       } catch (err) {
         item.textContent = `${file.name}: not measured. ${err.message.replaceAll("\n", " ")}`;

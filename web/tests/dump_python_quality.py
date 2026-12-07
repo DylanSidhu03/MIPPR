@@ -123,26 +123,31 @@ def case(name, background, base, steps, use_sheet):
     return out
 
 
-cases = []
-for bg in BACKGROUNDS:
-    base = good_photo(bg)
-    cv2.imwrite(str(OUT / f"quality_{bg}.png"), base, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-    base = cv2.imread(str(OUT / f"quality_{bg}.png"))
-    for name, steps in DEGRADATIONS.items():
-        if name == "uneven_light" and bg == "black_grid":
-            continue
-        cases.append({"background": bg, **case(name, bg, base, steps, True)})
-    if bg == "white_grid":
-        for name, steps in NO_SHEET.items():
-            cases.append({"background": bg, **case(name, bg, base, steps, False)})
-# The coloured-patch version of a sheet: found, and its patches reported after white balance.
-base = good_photo("checkerboard", color_patches=True)
-cv2.imwrite(str(OUT / "quality_checkerboard_color.png"), base, [cv2.IMWRITE_PNG_COMPRESSION, 9])
-base = cv2.imread(str(OUT / "quality_checkerboard_color.png"))
-c = case("good_color_patches", "checkerboard_color", base, [], True)
-c["photo"] = "quality_checkerboard_color.png"
-cases.append({"background": "checkerboard", **c})
-for c in cases:
-    print(c["background"], c["name"], [q["code"] for q in c["problems"]])
-(OUT / "quality.json").write_text(json.dumps({"opencv": cv2.__version__, "cases": cases}) + "\n")
-print(f"Wrote {len(cases)} cases to {(OUT / 'quality.json').relative_to(ROOT)}")
+def main():
+    cases = []
+    for bg in BACKGROUNDS:
+        base = good_photo(bg)
+        cv2.imwrite(str(OUT / f"quality_{bg}.png"), base, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+        base = cv2.imread(str(OUT / f"quality_{bg}.png"))
+        for name, steps in DEGRADATIONS.items():
+            if name == "uneven_light" and bg == "black_grid":
+                continue
+            cases.append({"background": bg, **case(name, bg, base, steps, True)})
+        if bg == "white_grid":
+            for name, steps in NO_SHEET.items():
+                cases.append({"background": bg, **case(name, bg, base, steps, False)})
+    # The coloured-patch version of a sheet: found, and its patches reported after white balance.
+    base = good_photo("checkerboard", color_patches=True)
+    cv2.imwrite(str(OUT / "quality_checkerboard_color.png"), base, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+    base = cv2.imread(str(OUT / "quality_checkerboard_color.png"))
+    c = case("good_color_patches", "checkerboard_color", base, [], True)
+    c["photo"] = "quality_checkerboard_color.png"
+    cases.append({"background": "checkerboard", **c})
+    for c in cases:
+        print(c["background"], c["name"], [q["code"] for q in c["problems"]])
+    (OUT / "quality.json").write_text(json.dumps({"opencv": cv2.__version__, "cases": cases}) + "\n")
+    print(f"Wrote {len(cases)} cases to {(OUT / 'quality.json').relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

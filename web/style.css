@@ -357,3 +357,12 @@ body[data-mode="phone"] #export, body[data-mode="phone"] #resume { display: none
 .confusion th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: 0.88rem; color: var(--fg); white-space: nowrap; }
 .confusion th[scope="col"] { height: 7em; vertical-align: bottom; }
 .particles.confusion { display: inline-block; max-width: 100%; }
+
+/* Good and bad photos (help page) */
+.tips { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin: 1rem 0 1.5rem; }
+.tips figure.tip { margin: 0; display: flex; flex-direction: column; gap: .4rem; }
+.tips img { width: 100%; height: auto; border-radius: 6px; border: 3px solid #c0392b; }
+.tips figure.good img { border-color: #2e8b57; }
+.tips figcaption { font-size: .9rem; line-height: 1.35; }
+.tips .app-says { display: block; margin-top: .25rem; color: var(--muted, #555); font-style: italic; }
+@media (max-width: 600px) { .tips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .tips figcaption { font-size: .82rem; } }

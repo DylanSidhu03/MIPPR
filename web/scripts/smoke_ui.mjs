@@ -571,10 +571,14 @@ try {
   await page.goto(pageUrl("help.html"));
   assert.match(await page.textContent("footer"), /MIPPR v\d+\.\d+\.\d+/);
   assert.match(await page.textContent("blockquote"), /version \d+\.\d+\.\d+/);
+  // The good and bad photos: every picture loads.
+  await page.locator(".tips").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll(".tips img")].every((i) => i.complete), null, { timeout: 10000 });
+  assert.equal(await page.$$eval(".tips img", (imgs) => imgs.filter((i) => i.naturalWidth > 0).length), 8);
   assert.deepEqual(errors, []);
   console.log("smoke test passed: measure, refuse a photo without a sheet, review with keys and clicks, split, merge, redraw, " +
     "undo, all-particles table, bulk confirm, gallery, charts, download, save to Google Drive and share (Google stood in for), " +
-    "the measuring tool, concentrations, a note, a procedural blank, duplicate photos, reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page");
+    "the measuring tool, concentrations, a note, a procedural blank, duplicate photos, reopen from Drive and from a session file, send from a phone and measure elsewhere, the phone as the camera (QR), feedback, resume after a reload, start over, the main page's example, the help page and its photo examples");
 } finally {
   await browser.close();
   server?.close();
