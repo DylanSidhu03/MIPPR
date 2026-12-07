@@ -23,6 +23,12 @@ Versions follow `pipeline/mippr/__init__.py` and `web/src/version.js`. `main` ho
 - **Duplicate photos**: adding a photo already in the list isn't added twice; adding one already measured in the session says so. The photo list empties after measuring, so the next sample doesn't measure the last one's photos again.
 - Fixed: pressing *Measure* while a just-added photo was still being checked for its corners left that photo out; Measure now waits.
 
+### Tools page (`tools.html`)
+- **Combine results**: several `particles.csv` or session files into one table, summary, concentrations and charts; a particle in two files is counted once. Reading `particles.csv` back gives exactly the same file when written again (tested).
+- **Compare two reviewers**: agreement on kept/rejected, colour, shape and the tar-like tag, with Cohen's kappa, confusion tables and every disagreement (downloadable).
+- **Check against the lab's labels**: the app's results against the box-label sheet (`validation/templates/advisor_labels.csv`), box by box: found, missed and extra particles, shape and colour agreement with kappa and confusion tables, and length against hand measurements. The browser version of `validation/sheet_check.py`; results to be published once the labelled sheet photos are measured.
+- **Measuring tool** in the review screen (D): drag between two points for the distance in mm.
+
 ### Data
 - **Data guide** (`data.html`, linked from every page and the results): what every file, `particles.csv` and `summary.csv` column, flag and photo check means, the size check explained with a figure, the allowed values, and which limits are still provisional. Search box, and a download of the guide as a CSV data dictionary. A test (`web/tests/dataguide.test.mjs`) fails if a column, flag or photo check the app writes is missing from it.
 - `training/gather_shared.py`: gathers the folders people shared with the lab into one versioned snapshot (newest save of each photo wins; manifest with a sha256), ready for `training/build_dataset.py`.

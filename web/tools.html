@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIPPR tools</title>
+  <meta name="description" content="Combine MIPPR results, compare two reviewers, and check the app against the lab's own labels.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="tools">
+  <header class="doc">
+    <h1>Tools for results</h1>
+    <p><a href="index.html">← MIPPR home</a> · <a href="app.html">Open the app</a> · <a href="help.html">How it works</a> ·
+      <a href="data.html">Data guide</a></p>
+  </header>
+  <main class="doc tools">
+    <p>These tools work on results you've already downloaded: <code>particles.csv</code> files or session files
+      (<code>mippr-session.zip</code>). Everything stays in this browser; nothing is uploaded.</p>
+    <ul class="toc">
+      <li><a href="#combine">Combine results</a></li>
+      <li><a href="#reviewers">Compare two reviewers</a></li>
+      <li><a href="#labels">Check against the lab's labels</a></li>
+    </ul>
+
+    <section id="combine" class="tool">
+      <h2>Combine results</h2>
+      <p>Put several results together (different days, samples or labs) into one table, summary and set of charts.
+        A particle that appears in two files (the same photo) is counted once. Procedural blanks in any of the files
+        are taken off every other sample.</p>
+      <label class="button">Choose results files <input type="file" id="combine-files" accept=".csv,.zip,text/csv,application/zip" multiple class="visually-hidden"></label>
+      <div id="combine-out" aria-live="polite"></div>
+    </section>
+
+    <section id="reviewers" class="tool">
+      <h2>Compare two reviewers</h2>
+      <p>Two people review the same photos separately and each downloads their results. This shows where they agree,
+        with Cohen's kappa (agreement beyond chance: 1 = perfect, 0 = no better than chance), and lists every
+        disagreement to talk through. Particles both reviewers agree on, especially experts, are good candidates for
+        the gold test set.</p>
+      <div class="pick-two">
+        <label class="button">Reviewer A's results <input type="file" id="rev-a" accept=".csv,.zip,text/csv,application/zip" class="visually-hidden"></label>
+        <span id="rev-a-name" class="muted">none chosen</span>
+        <label class="button">Reviewer B's results <input type="file" id="rev-b" accept=".csv,.zip,text/csv,application/zip" class="visually-hidden"></label>
+        <span id="rev-b-name" class="muted">none chosen</span>
+      </div>
+      <div id="rev-out" aria-live="polite"></div>
+    </section>
+
+    <section id="labels" class="tool">
+      <h2>Check against the lab's labels</h2>
+      <p>How often the app agrees with the lab. Photograph particles the lab has already labelled, one per box, and
+        fill in the box-label sheet
+        (<a href="https://github.com/DylanSidhu03/MIPPR/blob/claude/repo-access-600pt5/validation/templates/advisor_labels.csv" rel="noopener">advisor_labels.csv</a>:
+        photo, box, morphology, colour, and optionally a hand-measured length). Measure the photos in the app
+        <strong>without reviewing them</strong> (so the app's own answers are compared), download
+        <code>particles.csv</code>, and give both here.</p>
+      <p class="note">No results yet: the lab's labelled sheet photos are still being taken. Once they're measured, the
+        agreement found here will be published on the <a href="help.html#limits">How it works</a> page.</p>
+      <div class="pick-two">
+        <label class="button">The app's results <input type="file" id="lab-results" accept=".csv,.zip,text/csv,application/zip" multiple class="visually-hidden"></label>
+        <span id="lab-results-name" class="muted">none chosen</span>
+        <label class="button">The lab's labels (CSV) <input type="file" id="lab-labels" accept=".csv,text/csv" class="visually-hidden"></label>
+        <span id="lab-labels-name" class="muted">none chosen</span>
+      </div>
+      <div id="lab-out" aria-live="polite"></div>
+    </section>
+  </main>
+  <footer class="doc">
+    <p>Visual classification only: whether a particle is plastic, and its polymer type, are not tested.</p>
+    <p>MIPPR v<span data-app-version>0.1.0</span> · <a href="index.html">The app</a> · <a href="help.html">How it works</a> ·
+      <a href="data.html">Data guide</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">Report a problem</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR" rel="noopener">Source code</a></p>
+    <p>Code: <a href="https://opensource.org/license/mit" rel="noopener">MIT licence</a>. Contributed photos and labels:
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
+      Moore Institute for Plastic Pollution Research and the University of San Francisco.</p>
+  </footer>
+  <script type="module" src="src/footer.js"></script>
+  <script type="module" src="src/tools/page.js"></script>
+</body>
+</html>

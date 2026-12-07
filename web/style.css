@@ -339,3 +339,21 @@ body[data-mode="phone"] #export, body[data-mode="phone"] #resume { display: none
 .note-field .hint { font-weight: 400; font-size: 0.82rem; }
 .note-field textarea { width: 100%; font: inherit; font-weight: 400; resize: vertical; }
 .note-cell { max-width: 16em; color: var(--muted); font-size: 0.85rem; }
+
+/* Tools page (tools.html) */
+.tools .tool { margin-top: 28px; padding-top: 4px; }
+.tools .tool > label.button { margin: 6px 0 10px; }
+.pick-two { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; margin: 10px 0 12px; }
+@media (max-width: 600px) { .pick-two { grid-template-columns: 1fr; } }
+.result-line { padding: 10px 14px; background: var(--teal-soft); border-radius: 10px; }
+.tools .warn { color: var(--flagged); }
+.tools .note { padding: 10px 14px; border-left: 4px solid var(--olive); background: var(--soft); border-radius: 0 10px 10px 0; }
+.confusion td { text-align: center; min-width: 2.2em; }
+.confusion td.agree { background: color-mix(in srgb, var(--confirmed) 20%, transparent); font-weight: 600; }
+.confusion td.disagree { background: color-mix(in srgb, var(--flagged) 16%, transparent); }
+.confusion th[scope="col"] { writing-mode: vertical-rl; transform: rotate(180deg); text-transform: none; letter-spacing: 0; padding: 6px 4px; }
+.tools section.tool { background: none; box-shadow: none; border: 0; padding: 4px 0 0; margin: 28px 0 0; border-radius: 0; }
+.confusion table { width: auto; }
+.confusion th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: 0.88rem; color: var(--fg); white-space: nowrap; }
+.confusion th[scope="col"] { height: 7em; vertical-align: bottom; }
+.particles.confusion { display: inline-block; max-width: 100%; }

@@ -60,6 +60,8 @@ jobs:
         run: node scripts/build_site.mjs && node web/scripts/smoke_ui.mjs
         env:
           SMOKE_ROOT: dist
+      - name: The tools page (combine results, two reviewers, the lab's labels)
+        run: node web/scripts/smoke_tools.mjs
       - name: Taking photos in the app (Chrome's fake camera plays a sheet photo; live corner check)
         run: node web/scripts/smoke_camera.mjs
       - name: The real relay Worker behind "Use my phone as the camera" (wrangler dev, two tabs)
