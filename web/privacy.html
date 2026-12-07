@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIPPR privacy</title>
+  <meta name="description" content="What the MIPPR microplastics app does with your photos, your Google account and your data.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="privacy">
+  <header class="doc">
+    <h1>Privacy</h1>
+    <p><a href="index.html">← MIPPR home</a> · <a href="app.html">Open the app</a> · <a href="help.html">How it works</a></p>
+  </header>
+  <main class="doc">
+    <p><strong>In short:</strong> photos are measured on your own computer, in this browser. MIPPR has no server that
+      stores your photos or results, no accounts of its own, no advertising and no tracking. Nothing about you is sold or
+      shared. Data leaves your computer only in the cases listed below, each of which you start yourself.</p>
+    <p class="muted">Last updated December 7, 2026. MIPPR is a free, open-source project of the Moore Institute for
+      Plastic Pollution Research and the University of San Francisco. Its code is public, so everything on this page
+      can be checked: <a href="https://github.com/DylanSidhu03/MIPPR" rel="noopener">source code</a>.</p>
+
+    <h2 id="device">What stays on your computer</h2>
+    <ul>
+      <li><strong>Your photos and results.</strong> Finding and measuring particles runs in this browser. Photos are not
+        sent anywhere to be processed.</li>
+      <li><strong>Work in progress.</strong> The review you're working on (photos, outlines, decisions) is saved in this
+        browser's own storage (IndexedDB), so a reload doesn't lose it. It stays until you press <em>Start over</em>,
+        measure new photos, or clear the site's data in your browser.</li>
+      <li><strong>Two small settings.</strong> The reviewer name and role you type are remembered in this browser
+        (localStorage) so you don't retype them.</li>
+      <li><strong>The tools page</strong> reads the results files you choose in this browser only.</li>
+    </ul>
+    <p>MIPPR uses no cookies of its own and no analytics or advertising scripts.</p>
+
+    <h2 id="leaves">When data leaves your computer</h2>
+    <h3>Downloads</h3>
+    <p>Files you download (CSVs, overlays, crops, summary, session file) go to your own computer. They contain the
+      sample details you typed and the reviewer name and role, so check those before you send the files to anyone.</p>
+
+    <h3 id="google">Signing in with Google (optional)</h3>
+    <p>Measuring and downloading work without an account. If you choose to sign in:</p>
+    <ul>
+      <li>MIPPR asks Google for permission to <strong>see, create and change only the files MIPPR itself creates in your
+        Google Drive</strong> (Google's <code>drive.file</code> permission), plus your name and email address. It
+        cannot see, read or delete anything else in your Drive.</li>
+      <li>Your name fills in the reviewer field, so it is written into the results you save or download. Your email
+        address is only shown on the page, so you can see which account is signed in.</li>
+      <li>When you press <em>Save to Google Drive</em>, the photos, particle crops, overlays, CSV files and a session
+        file are saved to a <code>MIPPR</code> folder in <strong>your own Drive</strong>. MIPPR never copies them
+        anywhere else. <em>Send to Google Drive</em> on a phone saves photos to <code>MIPPR/Inbox</code> in your own
+        Drive too.</li>
+      <li>The sign-in lasts while this tab is open (kept in sessionStorage) and ends when you sign out or close the tab.
+        MIPPR does not keep any long-lived access to your account. You can also remove MIPPR's access at any time at
+        <a href="https://myaccount.google.com/connections" rel="noopener">myaccount.google.com/connections</a>.</li>
+      <li>Google's own sign-in script (from <code>accounts.google.com</code>) is loaded only for signing in. Google's
+        privacy policy covers what Google does: <a href="https://policies.google.com/privacy" rel="noopener">policies.google.com/privacy</a>.</li>
+    </ul>
+    <p>MIPPR's use of information received from Google APIs follows the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services
+      User Data Policy</a>, including its Limited Use requirements: the access is used only to save and reopen your
+      MIPPR results in your Drive, is never used for advertising, and is never sold or transferred to anyone.</p>
+
+    <h3 id="share">Sharing with the lab (optional)</h3>
+    <p>Only when you press <em>Share with the lab</em> and agree, the lab's Google account
+      (<code>mippr.microplastics@gmail.com</code>) gets <strong>read access to that one saved folder</strong>, so its
+      photos and labels can be used to check and train the app. You agree to share them under the
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> licence: the lab may use and
+      publish them (for example in a dataset with a DOI), giving credit. The folder may include the reviewer name and the
+      sample details you typed. You can stop sharing in Google Drive at any time; copies the lab already took for a
+      dataset snapshot may be kept.</p>
+
+    <h3 id="phone">Using your phone as the camera</h3>
+    <p>Photos taken on the phone go to your computer through a relay on the site's own server (a Cloudflare Worker),
+      in pieces, while both devices are connected. The relay <strong>stores nothing</strong>: it only passes the
+      pieces on. The pairing code in the QR code is random and stops working after two hours.</p>
+
+    <h3 id="feedback">Feedback</h3>
+    <p>If you send feedback, your message (and an email address, only if you give one), the page you sent it from and
+      the app version go to a Google Form owned by the project, read by the project team.</p>
+
+    <h3 id="hosting">The website itself</h3>
+    <p>The site is served by Cloudflare. Like any web host, Cloudflare handles your IP address and browser details to
+      deliver the pages and protect the site; MIPPR does not use them to identify or track you. See
+      <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare's privacy policy</a>.</p>
+
+    <h2 id="rights">Removing your data</h2>
+    <ul>
+      <li>On this computer: press <em>Start over</em> in the app, or clear the site's data in your browser's settings.</li>
+      <li>In your Drive: delete the <code>MIPPR</code> folder, and remove MIPPR's access to your Google account.</li>
+      <li>Shared with the lab, or feedback you sent: ask the project to remove it (contact below).</li>
+    </ul>
+
+    <h2 id="contact">Contact</h2>
+    <p>Questions or removal requests: <a href="mailto:mippr.microplastics@gmail.com">mippr.microplastics@gmail.com</a>,
+      or <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">open an issue</a> (public). If this
+      page changes, the date above changes and the old versions stay in the source code's history.</p>
+  </main>
+  <footer class="doc">
+    <p>Visual classification only: whether a particle is plastic, and its polymer type, are not tested.</p>
+    <p>MIPPR v<span data-app-version>0.1.0</span> · <a href="index.html">The app</a> · <a href="help.html">How it works</a> ·
+      <a href="data.html">Data guide</a> · <a href="tools.html">Tools</a> · <a href="privacy.html">Privacy</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR/issues/new" rel="noopener">Report a problem</a> ·
+      <a href="https://github.com/DylanSidhu03/MIPPR" rel="noopener">Source code</a></p>
+    <p>Code: <a href="https://opensource.org/license/mit" rel="noopener">MIT licence</a>. Contributed photos and labels:
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.
+      Moore Institute for Plastic Pollution Research and the University of San Francisco.</p>
+  </footer>
+  <script type="module" src="src/footer.js"></script>
+</body>
+</html>
